@@ -55,7 +55,7 @@ const HomeAbout: QuartzComponent = () => (
               ja: "家族の歴史や学んでいる言語、日常で欲しいと思ったツールなど、身近な経験が開発のきっかけになることが多いです。そうした経験をもとに、プラットフォームの特性を活かし、使う人にとって自然で直感的な体験をつくっています。",
               zh: "我的作品常常從身邊的事開始：家人的故事、正在學的語言，或是一個一直希望有人做出來的工具。從這些想法出發，我致力做出符合平台使用習慣、也讓人用起來自然順手的東西。",
               pt: "Meus projetos costumam nascer de coisas do meu dia a dia: uma história da minha família, um idioma que estou aprendendo ou alguma ferramenta que eu queria que existisse. A partir dessas ideias, busco criar experiências que aproveitem as características de cada plataforma e sejam naturais e intuitivas para quem as usa.",
-              es: "Mis proyectos suelen empezar con algo de mi vida: una historia de mi familia, un idioma que estoy aprendiendo o una herramienta que me habría gustado tener. Me gusta partir de ahí y hacer algo que se sienta natural de usar.",
+              es: "Mis proyectos suelen partir de algo cercano: una historia de mi familia, un idioma que estoy aprendiendo o una herramienta que me habría gustado tener. A partir de ahí, busco crear experiencias que encajen con la plataforma y resulten intuitivas.",
             }}
           />
         </p>
@@ -66,7 +66,7 @@ const HomeAbout: QuartzComponent = () => (
               ja: "主にiOSアプリを開発しています。最近はオンデバイスAIや、言語の壁を越えて人と人をつなぐソフトウェアの可能性を探っています。",
               zh: "我主要做 iOS 開發。最近也在探索裝置端 AI，以及如何透過軟體，讓說不同語言的人更容易交流。",
               pt: "Desenvolvo principalmente para iOS. Ultimamente, tenho explorado IA que roda no próprio aparelho e como o software pode aproximar pessoas que falam idiomas diferentes.",
-              es: "Trabajo sobre todo en iOS. Últimamente me interesa la IA que se ejecuta en el propio dispositivo y cómo el software puede ayudar a personas que hablan distintos idiomas a entenderse mejor.",
+              es: "Desarrollo sobre todo para iOS. Últimamente estoy explorando la IA que se ejecuta en el propio dispositivo y cómo el software puede acercar a personas que hablan distintos idiomas.",
             }}
           />
         </p>

@@ -91,7 +91,7 @@ const experience: Entry[] = [
       ja: "アルバイト",
       zh: "兼職",
       pt: "Meio período",
-      es: "Medio tiempo",
+      es: "A tiempo parcial",
     },
     place: tokyo,
     description: {
@@ -99,7 +99,7 @@ const experience: Entry[] = [
       ja: "BaseMeのAIキャリアチャットで、学生のメモを回答に反映する機能と、回答を途中で止められる機能を追加しました。おすすめ企業の表示も新しいデザインに合わせて変更しました。また、学生が自分のプロフィールの閲覧数を確認できるようにしました。",
       zh: "為 BaseMe 的 AI 職涯聊天新增兩項功能：回答時參考學生的筆記，以及讓學生能中途停止生成回答。也依新版設計調整推薦企業區塊，並讓學生能查看自己個人檔案的瀏覽次數。",
       pt: "No assistente de carreira com IA da BaseMe, fiz com que as respostas levassem em conta as anotações dos estudantes e adicionei a opção de interromper respostas em andamento. Também implementei o novo design da seção de empresas recomendadas e incluí a contagem de visualizações nos perfis dos estudantes.",
-      es: "En el chat de orientación profesional de BaseMe, hice que la IA tuviera en cuenta las notas de los estudiantes y añadí la opción de detener una respuesta mientras se genera. También actualicé la sección de empresas recomendadas e hice que cada estudiante pudiera ver cuántas visitas recibió su perfil.",
+      es: "En el chat de orientación profesional de BaseMe, hice que las respuestas de la IA tuvieran en cuenta las notas de los estudiantes y añadí la opción de interrumpir una respuesta mientras se está generando. También implementé el nuevo diseño de la sección de empresas recomendadas y añadí un contador de visitas al perfil de cada estudiante.",
     },
   },
   {
@@ -126,7 +126,7 @@ const experience: Entry[] = [
       ja: "LINEのスタンプ・絵文字設定画面をLiquid Glassのデザインに合わせてUIKitで改修し、iOS 26で発生したレイアウトの問題も修正しました。デザイナーと日本語・英語で相談しながら、UIの細かな部分も調整しました。また、コイン履歴画面のフッターをUIKitからSwiftUIへ移行するためのプロトタイプも作成しました。",
       zh: "配合 Liquid Glass 的設計，以 UIKit 更新 LINE 的貼圖與表情貼設定畫面，並修正 iOS 26 的版面問題。與設計師以日文和英文討論畫面細節，依討論結果調整 UI。另外，也製作了將代幣紀錄畫面的底部區塊由 UIKit 改用 SwiftUI 的原型。",
       pt: "Adaptei as telas de configuração de stickers e emojis do LINE ao design Liquid Glass usando UIKit e corrigi problemas de layout que surgiram no iOS 26. Conversei com os designers em japonês e inglês para ajustar os detalhes da interface. Também criei um protótipo para migrar o rodapé da tela de histórico de moedas de UIKit para SwiftUI.",
-      es: "Actualicé en UIKit las pantallas de configuración de stickers y emojis de LINE para adaptarlas a Liquid Glass. Corregí problemas de diseño que aparecieron en iOS 26 y afiné la interfaz con el equipo de diseño, trabajando en japonés e inglés. También hice un prototipo para migrar a SwiftUI la parte inferior de la pantalla del historial de monedas.",
+      es: "Adapté las pantallas de configuración de stickers y emojis de LINE al diseño Liquid Glass con UIKit y corregí problemas de maquetación que aparecieron en iOS 26. Ajusté los detalles de la interfaz con el equipo de diseño en japonés e inglés. También hice un prototipo para migrar de UIKit a SwiftUI el pie de la pantalla del historial de monedas.",
     },
   },
   {
@@ -147,7 +147,7 @@ const experience: Entry[] = [
       ja: "AppleのFoundation ModelsとMeCabを使い、端末上で動く日本語の名刺検索の概念実証を開発しました。自然言語で入力すると、名前や会社名を探せる仕組みです。また、EightではTipKitを使ったEightプレミアムの案内の表示ルールを見直し、紹介画面の不要なツールバーを取り除いてWebページの表示領域を広げました。どちらも仕様書の作成から担当しました。",
       zh: "使用 Apple 的 Foundation Models 和 MeCab，開發了在裝置端執行的概念驗證，讓使用者能用日文句子搜尋名片。在 Eight，調整了以 TipKit 呈現的 Eight Premium 方案提示規則，也移除 Premium 介紹畫面中不必要的工具列，讓網頁有更多顯示空間。負責兩項修改的實作與規格書。",
       pt: "Desenvolvi uma prova de conceito para buscar cartões de visita a partir de consultas em japonês, usando o framework Foundation Models da Apple e o MeCab no próprio aparelho. A busca interpreta frases em linguagem natural para encontrar contatos por nome ou empresa. No Eight, revisei as regras de exibição de um aviso do Eight Premium exibido com TipKit e removi a barra de ferramentas da tela de apresentação do plano, ampliando o espaço disponível para a página web. Escrevi as especificações dessas duas mudanças antes de implementá-las.",
-      es: "Creé un prototipo para buscar tarjetas de presentación en el dispositivo. Podías escribir una frase en japonés y encontrar un contacto por su nombre o el de su empresa. Usé Foundation Models de Apple y MeCab. En Eight, ajusté cuándo aparecía el aviso de Eight Premium con TipKit y quité una barra de herramientas para darle más espacio a la página. Escribí las especificaciones de esos dos cambios antes de implementarlos.",
+      es: "Desarrollé una prueba de concepto para buscar tarjetas de presentación directamente en el dispositivo. Usé Foundation Models de Apple y MeCab para encontrar contactos por nombre o empresa a partir de consultas en japonés. En Eight, ajusté cuándo aparecía el aviso de Eight Premium implementado con TipKit y quité la barra de herramientas de la pantalla de Premium para dejar más espacio al contenido web. Escribí las especificaciones de ambos cambios antes de implementarlos.",
     },
   },
   {
@@ -264,7 +264,7 @@ const community: Entry[] = [
       ja: "Shibuya Startup Supportが支援する学生主体のスタートアップコミュニティ、Japan's Venture AcademyのLab部門で活動しています。新しいアイデアを試しながら、起業につながる取り組みを形にしています。",
       zh: "在 Shibuya Startup Support 支持、由學生主導的新創社群 Japan's Venture Academy 中，參與 Lab 部門。嘗試新的點子，推動創業相關的計畫。",
       pt: "Faço parte do departamento Lab da Japan's Venture Academy, uma comunidade de startups liderada por estudantes e apoiada pelo Shibuya Startup Support, que se dedica a testar novas ideias e criar iniciativas empreendedoras.",
-      es: "Formo parte del departamento Lab de Japan's Venture Academy, una comunidad de startups dirigida por estudiantes y apoyada por Shibuya Startup Support, que se dedica a probar nuevas ideas y crear iniciativas emprendedoras.",
+      es: "Formo parte del Lab de Japan's Venture Academy, una comunidad de startups dirigida por estudiantes y respaldada por Shibuya Startup Support. En el Lab probamos ideas y ponemos en marcha proyectos.",
     },
   },
   {
@@ -290,7 +290,7 @@ const community: Entry[] = [
       ja: "Googleが支援する早稲田大学の学生デベロッパーコミュニティで、フロントエンドチームのメンバーとして活動しています。",
       zh: "在 Google 支持的早稻田大學學生開發者社群中，擔任前端團隊成員。",
       pt: "Faço parte da equipe de front-end da comunidade estudantil de desenvolvedores da Universidade Waseda, apoiada pelo Google.",
-      es: "Formo parte del equipo de front-end de la comunidad estudiantil de desarrolladores de la Universidad Waseda, apoyada por Google.",
+      es: "Formo parte del equipo de frontend de la comunidad de desarrolladores de Waseda, un grupo estudiantil que cuenta con el apoyo de Google.",
     },
   },
   {
@@ -316,7 +316,7 @@ const community: Entry[] = [
       ja: "学生向けのビジネスコンテストを運営するOVAL JAPANで、出題テーマや参加者向け資料を作るケース局に所属しています。",
       zh: "OVAL JAPAN 舉辦面向學生的商業企劃競賽。我在案例部門，參與規劃競賽題目和準備參賽資料。",
       pt: "Na OVAL JAPAN, que organiza competições de planos de negócios para estudantes, faço parte da equipe que define os temas e prepara materiais para os participantes.",
-      es: "En OVAL JAPAN, que organiza concursos de planes de negocio para estudiantes, formo parte del equipo que define los temas y prepara materiales para los participantes.",
+      es: "En OVAL JAPAN, preparo con mi equipo los casos y materiales para los concursos estudiantiles de planes de negocio.",
     },
   },
   {
@@ -348,7 +348,7 @@ const community: Entry[] = [
       ja: "Google 学生アンバサダーの第1期生として、1,000人以上のフォロワーに向けて、日常でのAIの使い方を発信しました。また、大学生がAIを安全にうまく活用できるよう支援しました。",
       zh: "作為 Google 學生大使計畫的首屆成員，向超過 1,000 名追蹤者分享日常生活中如何使用 AI，也協助大學生更安全、有效地使用 AI。",
       pt: "Fiz parte da primeira turma de embaixadores estudantis do Google, compartilhando formas de usar IA no dia a dia com mais de 1.000 seguidores. Também ajudei outros universitários a usar IA com segurança e de forma prática.",
-      es: "Participé en la primera edición del programa de embajadores estudiantiles de Google, compartiendo formas de usar la IA en el día a día con más de 1.000 seguidores. También ayudé a otros universitarios a usar la IA de forma segura y práctica.",
+      es: "Formé parte de la primera generación de embajadores estudiantiles de Google. Compartí ejemplos de cómo usar la IA en el día a día con más de 1.000 seguidores y ayudé a otros universitarios a usarla de forma segura y eficaz.",
     },
     links: [
       {
