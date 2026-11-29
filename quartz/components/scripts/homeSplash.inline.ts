@@ -11,6 +11,11 @@ const EDGE_RAMP = " ·~ox=+*%"
 const SKIN_RAMP = "  ··~~o"
 const SCRAMBLE = "01<>/\\{}[]=+*#%$&"
 const FRAME_MS = 1000 / 30
+// While a tap's spin or jelly wobble is playing, the motion is too fast for 30fps: the
+// 8× turn jumps ~4 poses per frame and the wobble gets ~10 samples per bounce. Draw at
+// up to 60fps until it settles, then drop back to 30fps.
+const ACTIVE_FRAME_MS = 1000 / 60
+const ACTIVE_SPIN = 0.05 // below this the boost adds <0.4× speed, so 30fps is fine again
 const LOOP_MS = 6000 // one turn of the figure and two bobs
 const LOOP_FRAMES = 90 // distinct poses rasterized (and cached) per loop
 const INTRO_MS = 2600
@@ -84,6 +89,14 @@ document.addEventListener("nav", () => {
   // True while the intro is still decoding the figure (the accent-coloured scramble), so
   // taps can wait until it has settled. Recomputed from each drawn frame.
   let decoding = true
+  // Each frame's glyphs, bucketed by colour (ink, field, accent) so each colour is set once
+  // per frame instead of flipping fillStyle hundreds of times while a poke tints glyphs.
+  // Slot b * cells + k holds the k-th glyph of bucket b.
+  let bucketX = new Float32Array(0)
+  let bucketY = new Float32Array(0)
+  let bucketA = new Float32Array(0)
+  let bucketG: string[] = []
+  const bucketN = new Int32Array(3)
   // The pose is an accumulated phase (0–1 around the loop) rather than a function of the
   // clock, so the speed can change mid-turn without the figure jumping to another pose.
   let phase = 0
@@ -132,6 +145,10 @@ document.addEventListener("nav", () => {
     seeds = new Float32Array(cols * rows)
     reveal = new Float32Array(cols * rows)
     drawn = new Uint8Array(cols * rows)
+    bucketX = new Float32Array(cols * rows * 3)
+    bucketY = new Float32Array(cols * rows * 3)
+    bucketA = new Float32Array(cols * rows * 3)
+    bucketG = new Array<string>(cols * rows * 3).fill("")
     for (let i = 0; i < seeds.length; i++) {
       seeds[i] = Math.random()
       const dist = Math.hypot(((i % cols) - cx) * 0.55, Math.floor(i / cols) - cy) / maxDist
@@ -280,15 +297,10 @@ document.addEventListener("nav", () => {
     // Beyond 3 radii the Gaussian falloff is under 0.0002, so those cells skip the maths.
     const reach = radius * 3
 
-    // Canvas state changes aren't free, so only touch fillStyle/globalAlpha when they differ.
-    let fill = ""
-    let alpha = -1
-
-    ctx.clearRect(0, 0, width, height)
+    const cells = cols * rows
+    bucketN.fill(0)
     drawn.fill(0)
     let unsettled = false
-    ctx.font = `${fontSize}px "JetBrains Mono", ui-monospace, monospace`
-    ctx.textBaseline = "top"
 
     for (let i = 0; i < ink.length; i++) {
       const cover = ink[i] / 255
@@ -315,7 +327,7 @@ document.addEventListener("nav", () => {
       }
 
       let glyph: string
-      let color: string
+      let color: number // bucket: 0 ink, 1 field, 2 accent
       let opacity: number
 
       if (cover >= 0.04) {
@@ -330,7 +342,7 @@ document.addEventListener("nav", () => {
         } else {
           glyph = pick(EDGE_RAMP, cover / 0.6)
         }
-        color = colors.ink
+        color = 0
         opacity = 0.55 + cover * 0.3
       } else {
         const shade =
@@ -338,12 +350,12 @@ document.addEventListener("nav", () => {
           0.3 * light * ((x - cols / 2) / (cols / 4)) +
           0.2 * Math.sin(x * 0.21 + y * 0.37 + t * 0.9)
         glyph = pick(SKIN_RAMP, Math.min(1, shade * 0.85))
-        color = colors.field
+        color = 1
         opacity = 0.3
       }
 
       if (heat > 0.45) {
-        color = colors.accent
+        color = 2
         opacity = Math.max(opacity, 0.7)
       }
 
@@ -351,20 +363,39 @@ document.addEventListener("nav", () => {
         unsettled = true
         if (elapsed < reveal[i] - SCRAMBLE_MS) continue
         glyph = SCRAMBLE[Math.floor((seeds[i] * 97 + now / 60) % SCRAMBLE.length)]
-        color = colors.accent
+        color = 2
         opacity = 0.6
       }
 
       if (glyph === " ") continue
       drawn[i] = 1
+      const slot = color * cells + bucketN[color]++
+      bucketX[slot] = x * cellW + offX
+      bucketY[slot] = y * cellH + offY
       // Quantize opacity (to 5% steps) so neighbouring glyphs usually share one alpha.
-      const a = Math.round(opacity * 20) / 20
-      if (a !== alpha) ctx.globalAlpha = alpha = a
-      if (color !== fill) ctx.fillStyle = fill = color
-      ctx.fillText(glyph, x * cellW + offX, y * cellH + offY)
+      bucketA[slot] = Math.round(opacity * 20) / 20
+      bucketG[slot] = glyph
+    }
+    decoding = unsettled
+
+    ctx.clearRect(0, 0, width, height)
+    ctx.font = `${fontSize}px "JetBrains Mono", ui-monospace, monospace`
+    ctx.textBaseline = "top"
+    // Canvas state changes aren't free: one fillStyle per bucket, and globalAlpha only when
+    // it differs from the previous glyph's.
+    let alpha = -1
+    const palette = [colors.ink, colors.field, colors.accent]
+    for (let b = 0; b < 3; b++) {
+      if (bucketN[b] === 0) continue
+      ctx.fillStyle = palette[b]
+      const end = b * cells + bucketN[b]
+      for (let slot = b * cells; slot < end; slot++) {
+        const a = bucketA[slot]
+        if (a !== alpha) ctx.globalAlpha = alpha = a
+        ctx.fillText(bucketG[slot], bucketX[slot], bucketY[slot])
+      }
     }
     ctx.globalAlpha = 1
-    decoding = unsettled
   }
 
   const loop = (now: number) => {
@@ -372,7 +403,8 @@ document.addEventListener("nav", () => {
     // rAF timestamps jitter by a fraction of a millisecond, so a strict `< FRAME_MS` check
     // drops frames that arrive at 33.2ms: 60Hz screens stutter between 30 and 20fps, and
     // 30Hz ones (iOS Low Power Mode) fall toward 15fps. Allow a fifth of a frame of slack.
-    if (now - lastFrame < FRAME_MS * 0.8) return
+    const budget = pokes.length > 0 || spin > ACTIVE_SPIN ? ACTIVE_FRAME_MS : FRAME_MS
+    if (now - lastFrame < budget * 0.8) return
     lastFrame = now
     draw(now)
   }
@@ -407,7 +439,10 @@ document.addEventListener("nav", () => {
     return { x, y, onGlyph }
   }
 
-  const onClick = (event: MouseEvent) => {
+  // Reacts on pointerdown, not click: on phones `click` only fires once the finger lifts,
+  // so the art answered a beat after the touch.
+  const onPointerDown = (event: PointerEvent) => {
+    if (!event.isPrimary || event.button !== 0) return
     // The spin and poke are pure motion, so they stay off for reduced-motion users, and
     // they wait for the intro to finish decoding the figure.
     if (reduceMotion.matches || cols === 0 || decoding) return
@@ -417,7 +452,7 @@ document.addEventListener("nav", () => {
     spin = 1
   }
   const onPointerMove = (event: PointerEvent) => {
-    // Only the cursor changes on hover; the art itself reacts to clicks alone.
+    // Only the cursor changes on hover; the art itself reacts to presses alone.
     const clickable = !reduceMotion.matches && cols > 0 && !decoding && hit(event).onGlyph
     canvas.style.cursor = clickable ? "pointer" : ""
   }
@@ -427,7 +462,7 @@ document.addEventListener("nav", () => {
   document.addEventListener("themechange", onTheme)
   document.addEventListener("visibilitychange", run)
   reduceMotion.addEventListener("change", run)
-  canvas.addEventListener("click", onClick)
+  canvas.addEventListener("pointerdown", onPointerDown)
   canvas.addEventListener("pointermove", onPointerMove)
 
   const clock = splash.querySelector<HTMLElement>("[data-splash-clock]")
@@ -461,7 +496,7 @@ document.addEventListener("nav", () => {
     document.removeEventListener("themechange", onTheme)
     document.removeEventListener("visibilitychange", run)
     reduceMotion.removeEventListener("change", run)
-    canvas.removeEventListener("click", onClick)
+    canvas.removeEventListener("pointerdown", onPointerDown)
     canvas.removeEventListener("pointermove", onPointerMove)
   })
 })
