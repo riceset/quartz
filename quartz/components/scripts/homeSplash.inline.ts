@@ -460,6 +460,18 @@ document.addEventListener("nav", () => {
     if (!onGlyph) return
     pokes = [...pokes, { x, y, born: performance.now() }].slice(-MAX_POKES)
     spin = 1
+    // Tell the cursor trail (cursorTrail.inline.ts) so its glyphs get the same jelly shove,
+    // in page pixels since the two canvases don't share a grid.
+    const detail: SplashPoke = {
+      x: event.clientX,
+      y: event.clientY,
+      radius: POKE_RADIUS * cellH,
+      push: POKE_PUSH * cellH,
+      hz: POKE_HZ,
+      decayMs: POKE_DECAY_MS,
+      lifeMs: POKE_LIFE_MS,
+    }
+    document.dispatchEvent(new CustomEvent("splashpoke", { detail }))
   }
   const onPointerMove = (event: PointerEvent) => {
     // Only the cursor changes on hover; the art itself reacts to presses alone.

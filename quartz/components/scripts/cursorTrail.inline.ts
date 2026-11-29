@@ -10,6 +10,9 @@ const TRAIL_CELL = 18 // grid cell size, in CSS px
 const TRAIL_FADE_MS = 650 // how long a lit cell takes to disappear
 const TRAIL_RAMP = "$@%*+=xo~·" // heaviest (just lit) to lightest (almost gone)
 const TRAIL_MAX_DPR = 2
+// The art draws its accent (clicked) glyphs at 0.6–0.7 opacity; matching that keeps the two
+// blues looking like the same ink.
+const TRAIL_PEAK_ALPHA = 0.7
 
 document.addEventListener("nav", () => {
   const canvas = document.querySelector<HTMLCanvasElement>("[data-cursor-trail]")
@@ -31,12 +34,40 @@ document.addEventListener("nav", () => {
   let font = ""
   let frame = 0
   let last: { x: number; y: number } | null = null
+  // Clicks on the ASCII art, relayed by homeSplash.inline.ts. Trail glyphs near one are
+  // shoved by the same spring as the art's own glyphs, so both move as one piece.
+  let pokes: (SplashPoke & { born: number })[] = []
 
+  // Same colour, font and opacity cap as the art's accent glyphs (the ones a click flashes),
+  // so the trail reads as more of the art and not as a separate layer.
   const readColors = () => {
     const style = getComputedStyle(document.documentElement)
     color = style.getPropertyValue("--secondary").trim() || "#284b63"
-    const mono = style.getPropertyValue("--codeFont").trim() || "monospace"
-    font = `500 ${Math.round(TRAIL_CELL * 0.8)}px ${mono}`
+    font = `${Math.round(TRAIL_CELL * 0.8)}px "JetBrains Mono", ui-monospace, monospace`
+  }
+
+  const onPoke = (event: CustomEvent<SplashPoke>) => {
+    pokes = [...pokes, { ...event.detail, born: performance.now() }].slice(-4)
+    if (!frame && lit.size > 0) frame = requestAnimationFrame(draw)
+  }
+
+  // How far the poke springs push a glyph at (x, y), in px, at time `now`. The same maths
+  // as the art's: a Gaussian falloff around the click times a decaying sine wobble.
+  const shove = (x: number, y: number, now: number) => {
+    let offX = 0
+    let offY = 0
+    for (const p of pokes) {
+      const age = now - p.born
+      const wave = Math.sin((age / 1000) * p.hz * Math.PI * 2) * Math.exp(-age / p.decayMs)
+      const dx = x - p.x
+      const dy = y - p.y
+      const d = Math.hypot(dx, dy)
+      if (d < 0.5 || d > p.radius * 3) continue
+      const amount = p.push * Math.exp(-((d / p.radius) ** 2)) * wave
+      offX += (dx / d) * amount
+      offY += (dy / d) * amount
+    }
+    return [offX, offY]
   }
 
   const resize = () => {
@@ -53,6 +84,7 @@ document.addEventListener("nav", () => {
     ctx.font = font
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
+    pokes = pokes.filter((p) => now - p.born < p.lifeMs)
     for (const [key, born] of lit) {
       const t = (now - born) / TRAIL_FADE_MS
       if (t >= 1) {
@@ -60,12 +92,12 @@ document.addEventListener("nav", () => {
         continue
       }
       const [col, row] = key.split(",").map(Number)
-      ctx.globalAlpha = 1 - t * t // stays bold for a beat, then drops off
-      ctx.fillText(
-        TRAIL_RAMP[Math.floor(t * TRAIL_RAMP.length)],
-        (col + 0.5) * TRAIL_CELL,
-        (row + 0.5) * TRAIL_CELL,
-      )
+      const x = (col + 0.5) * TRAIL_CELL
+      const y = (row + 0.5) * TRAIL_CELL
+      const [offX, offY] = pokes.length > 0 ? shove(x, y, now) : [0, 0]
+      // Starts at the art's accent opacity, holds for a beat, then drops off.
+      ctx.globalAlpha = TRAIL_PEAK_ALPHA * (1 - t * t)
+      ctx.fillText(TRAIL_RAMP[Math.floor(t * TRAIL_RAMP.length)], x + offX, y + offY)
     }
     ctx.globalAlpha = 1
     // Only keep animating while something is still on screen.
@@ -106,6 +138,7 @@ document.addEventListener("nav", () => {
   const resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(canvas)
   document.addEventListener("themechange", readColors)
+  document.addEventListener("splashpoke", onPoke)
   document.addEventListener("pointermove", onPointerMove)
   document.documentElement.addEventListener("pointerleave", onPointerLeave)
 
@@ -113,6 +146,7 @@ document.addEventListener("nav", () => {
     cancelAnimationFrame(frame)
     resizeObserver.disconnect()
     document.removeEventListener("themechange", readColors)
+    document.removeEventListener("splashpoke", onPoke)
     document.removeEventListener("pointermove", onPointerMove)
     document.documentElement.removeEventListener("pointerleave", onPointerLeave)
   })
