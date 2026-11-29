@@ -11,11 +11,18 @@ import { byDateAndAlphabetical } from "./PageList"
 import { T } from "./localized"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { QuartzPluginData } from "../plugins/vfile"
+import { concatenateResources } from "../util/resources"
 import style from "./styles/homeArticles.scss"
+import archiveStyle from "./styles/archiveChest.scss"
 // @ts-ignore
 import script from "./scripts/homeArticles.inline"
+// @ts-ignore
+import archiveScript from "./scripts/archiveChest.inline"
 
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
+// Everything written before this article is packed away in the archive chest.
+const archiveCutoffSlug = "Swift-Student-Challenge-2025"
+const archiveSlipDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" })
 const archiveDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
 // Dates and summaries stay in English, just like the articles themselves.
 // Section pages reached from the home splash; they host components, not writing.
@@ -130,6 +137,116 @@ const Excerpt = ({ summary }: { summary: string }) => (
   <div class="article-excerpt">{renderSummary(summary)}</div>
 )
 
+// A small wooden chest built from CSS 3D faces. Opening it swings the lid back on its hinge
+// and the archived articles fly out of it as paper slips (see archiveChest.inline.ts).
+const ChestBox = ({ part }: { part: "body" | "lid" }) => (
+  <span class={`chest-${part}`}>
+    {["front", "back", "left", "right", part === "body" ? "bottom" : "top"].map((face) => (
+      <span class={`chest-face chest-${part}-${face}`} />
+    ))}
+    {part === "body" ? (
+      <>
+        {["front", "back", "left", "right", "floor"].map((face) => (
+          <span class={`chest-face chest-inner chest-inner-${face}`} />
+        ))}
+        <span class="chest-glow" />
+      </>
+    ) : (
+      <span class="chest-face chest-lid-under" />
+    )}
+  </span>
+)
+
+const ArchiveChest = ({
+  articles,
+  span,
+  hrefFor,
+  dateFor,
+}: {
+  articles: QuartzPluginData[]
+  span: string
+  hrefFor: (page: QuartzPluginData) => string
+  dateFor: (page: QuartzPluginData) => Date | undefined
+}) => {
+  const n = articles.length
+  return (
+    <section class="article-archive" data-archive>
+      <h2 class="article-year-heading">
+        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
+      </h2>
+      <button
+        type="button"
+        class="archive-chest"
+        aria-expanded="false"
+        aria-controls="article-archive-list"
+        data-archive-chest
+      >
+        <span class="archive-chest-stage" aria-hidden="true">
+          <span class="chest" data-chest>
+            <span class="chest-shadow" />
+            <ChestBox part="body" />
+            <ChestBox part="lid" />
+          </span>
+        </span>
+        <span class="archive-chest-label">
+          <span class="archive-chest-count">
+            <T
+              text={{
+                en: `${n} older articles · ${span}`,
+                ja: `過去の記事 ${n}本 · ${span}`,
+                zh: `${n} 篇舊文章 · ${span}`,
+                pt: `${n} artigos antigos · ${span}`,
+              }}
+            />
+          </span>
+          <span class="archive-chest-hint archive-chest-hint-open">
+            <T
+              text={{
+                en: "Open the chest",
+                ja: "宝箱を開ける",
+                zh: "打開寶箱",
+                pt: "Abrir o baú",
+              }}
+            />
+          </span>
+          <span class="archive-chest-hint archive-chest-hint-close">
+            <T
+              text={{
+                en: "Close the chest",
+                ja: "宝箱を閉じる",
+                zh: "關上寶箱",
+                pt: "Fechar o baú",
+              }}
+            />
+          </span>
+        </span>
+      </button>
+      <ol id="article-archive-list" class="archive-list" data-archive-list hidden>
+        {articles.map((page, i) => {
+          const title = page.frontmatter?.title ?? "Untitled"
+          const date = dateFor(page)
+          const tag = page.frontmatter?.tags?.[0]
+          // A fixed, uneven tilt per slip so the pile looks hand-placed but renders the same every build.
+          const tilt = (((i * 37) % 7) - 3) * 0.45
+          return (
+            <li class="archive-item" style={`--slip-tilt: ${tilt}deg`}>
+              <a class="archive-slip" href={hrefFor(page)}>
+                <span class="archive-slip-meta">
+                  {date && (
+                    <time datetime={date.toISOString()}>{archiveSlipDateFormat.format(date)}</time>
+                  )}
+                  {tag && <span class="archive-slip-tag">{tag}</span>}
+                </span>
+                <span class="archive-slip-title">{title}</span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
 export default (() => {
   const HomeArticles: QuartzComponent = (props: QuartzComponentProps) => {
     const { allFiles, fileData, cfg } = props
@@ -140,8 +257,22 @@ export default (() => {
     const otherArticles = featuredArticle
       ? allArticles.filter((page) => page.slug !== featuredArticle.slug)
       : allArticles
-    const articlesByYear = new Map<string, typeof otherArticles>()
-    for (const page of otherArticles) {
+    const cutoffPage = allArticles.find((page) => page.slug === archiveCutoffSlug)
+    const cutoffDate = cutoffPage ? getDate(cfg, cutoffPage) : undefined
+    const isArchived = (page: QuartzPluginData) => {
+      const date = getDate(cfg, page)
+      return !!cutoffDate && !!date && date < cutoffDate
+    }
+    const archivedArticles = otherArticles.filter(isArchived)
+    const currentArticles = otherArticles.filter((page) => !isArchived(page))
+    const archiveYears = archivedArticles
+      .map((page) => getDate(cfg, page)?.getFullYear())
+      .filter((year): year is number => year !== undefined)
+    const archiveSpan = archiveYears.length
+      ? `${Math.min(...archiveYears)}–${Math.max(...archiveYears)}`
+      : ""
+    const articlesByYear = new Map<string, typeof currentArticles>()
+    for (const page of currentArticles) {
       const year = getDate(cfg, page)?.getFullYear().toString() ?? "Undated"
       const group = articlesByYear.get(year)
       if (group) group.push(page)
@@ -250,11 +381,19 @@ export default (() => {
             </ol>
           </section>
         ))}
+        {archivedArticles.length > 0 && (
+          <ArchiveChest
+            articles={archivedArticles}
+            span={archiveSpan}
+            hrefFor={(page) => resolveRelative(fileData.slug!, page.slug!)}
+            dateFor={(page) => getDate(cfg, page)}
+          />
+        )}
       </section>
     )
   }
 
-  HomeArticles.css = style
-  HomeArticles.afterDOMLoaded = script
+  HomeArticles.css = concatenateResources(style, archiveStyle)
+  HomeArticles.afterDOMLoaded = concatenateResources(script, archiveScript)
   return HomeArticles
 }) satisfies QuartzComponentConstructor
