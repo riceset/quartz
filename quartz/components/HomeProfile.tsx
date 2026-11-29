@@ -52,7 +52,7 @@ const internship: Localized = {
   ja: "インターン",
   zh: "實習",
   pt: "Estágio",
-  es: "Prácticas",
+  es: "Pasantía",
 }
 const studentOrganization: Localized = {
   en: "Student Organization",
@@ -65,8 +65,8 @@ const appDevEngineer: Localized = {
   en: "Application Development Engineer",
   ja: "モバイルエンジニア",
   zh: "應用程式開發工程師",
-  pt: "Engenheiro de desenvolvimento de aplicativos",
-  es: "Ingeniero de desarrollo de aplicaciones",
+  pt: "Desenvolvedor iOS",
+  es: "Desarrollador iOS",
 }
 
 const experience: Entry[] = [
@@ -95,11 +95,11 @@ const experience: Entry[] = [
     },
     place: tokyo,
     description: {
-      en: "Built features for BaseMe’s AI career chat, such as using your notes as context and stopping a reply, and redesigned how company recommendations appear. Also added profile view counts to help students get noticed by recruiters.",
+      en: "Built features for BaseMe’s AI career chat, such as using your notes as context and stopping a reply, and redesigned how company recommendations appear. Students can now see how many times their profile has been viewed.",
       ja: "BaseMeのAIキャリアチャットで、学生のメモを回答に反映する機能と、回答を途中で止められる機能を追加しました。おすすめ企業の表示も新しいデザインに合わせて変更しました。また、学生が自分のプロフィールの閲覧数を確認できるようにしました。",
       zh: "為 BaseMe 的 AI 職涯聊天新增兩項功能：回答時參考學生的筆記，以及讓學生能中途停止生成回答。也依新版設計調整推薦企業區塊，並讓學生能查看自己個人檔案的瀏覽次數。",
       pt: "No assistente de carreira com IA da BaseMe, fiz com que as respostas levassem em conta as anotações dos estudantes e adicionei a opção de interromper respostas em andamento. Também implementei o novo design da seção de empresas recomendadas e incluí a contagem de visualizações nos perfis dos estudantes.",
-      es: "En el asistente de carrera con IA de BaseMe, hice que las respuestas tuvieran en cuenta las notas de los estudiantes y añadí la opción de detener respuestas en curso. También implementé el nuevo diseño de la sección de empresas recomendadas e incorporé el contador de visitas en los perfiles de los estudiantes.",
+      es: "En el chat de orientación profesional de BaseMe, hice que la IA tuviera en cuenta las notas de los estudiantes y añadí la opción de detener una respuesta mientras se genera. También actualicé la sección de empresas recomendadas e hice que cada estudiante pudiera ver cuántas visitas recibió su perfil.",
     },
   },
   {
@@ -126,7 +126,7 @@ const experience: Entry[] = [
       ja: "LINEのスタンプ・絵文字設定画面をLiquid Glassのデザインに合わせてUIKitで改修し、iOS 26で発生したレイアウトの問題も修正しました。デザイナーと日本語・英語で相談しながら、UIの細かな部分も調整しました。また、コイン履歴画面のフッターをUIKitからSwiftUIへ移行するためのプロトタイプも作成しました。",
       zh: "配合 Liquid Glass 的設計，以 UIKit 更新 LINE 的貼圖與表情貼設定畫面，並修正 iOS 26 的版面問題。與設計師以日文和英文討論畫面細節，依討論結果調整 UI。另外，也製作了將代幣紀錄畫面的底部區塊由 UIKit 改用 SwiftUI 的原型。",
       pt: "Adaptei as telas de configuração de stickers e emojis do LINE ao design Liquid Glass usando UIKit e corrigi problemas de layout que surgiram no iOS 26. Conversei com os designers em japonês e inglês para ajustar os detalhes da interface. Também criei um protótipo para migrar o rodapé da tela de histórico de moedas de UIKit para SwiftUI.",
-      es: "Adapté las pantallas de configuración de stickers y emojis de LINE al diseño Liquid Glass con UIKit y corregí problemas de maquetación que surgieron en iOS 26. Hablé con los diseñadores en japonés e inglés para ajustar los detalles de la interfaz. También creé un prototipo para migrar el pie de la pantalla de historial de monedas de UIKit a SwiftUI.",
+      es: "Actualicé en UIKit las pantallas de configuración de stickers y emojis de LINE para adaptarlas a Liquid Glass. Corregí problemas de diseño que aparecieron en iOS 26 y afiné la interfaz con el equipo de diseño, trabajando en japonés e inglés. También hice un prototipo para migrar a SwiftUI la parte inferior de la pantalla del historial de monedas.",
     },
   },
   {
@@ -147,7 +147,7 @@ const experience: Entry[] = [
       ja: "AppleのFoundation ModelsとMeCabを使い、端末上で動く日本語の名刺検索の概念実証を開発しました。自然言語で入力すると、名前や会社名を探せる仕組みです。また、EightではTipKitを使ったEightプレミアムの案内の表示ルールを見直し、紹介画面の不要なツールバーを取り除いてWebページの表示領域を広げました。どちらも仕様書の作成から担当しました。",
       zh: "使用 Apple 的 Foundation Models 和 MeCab，開發了在裝置端執行的概念驗證，讓使用者能用日文句子搜尋名片。在 Eight，調整了以 TipKit 呈現的 Eight Premium 方案提示規則，也移除 Premium 介紹畫面中不必要的工具列，讓網頁有更多顯示空間。負責兩項修改的實作與規格書。",
       pt: "Desenvolvi uma prova de conceito para buscar cartões de visita a partir de consultas em japonês, usando o framework Foundation Models da Apple e o MeCab no próprio aparelho. A busca interpreta frases em linguagem natural para encontrar contatos por nome ou empresa. No Eight, revisei as regras de exibição de um aviso do Eight Premium exibido com TipKit e removi a barra de ferramentas da tela de apresentação do plano, ampliando o espaço disponível para a página web. Escrevi as especificações dessas duas mudanças antes de implementá-las.",
-      es: "Desarrollé una prueba de concepto para buscar tarjetas de presentación a partir de consultas en japonés, usando el framework Foundation Models de Apple y MeCab en el propio dispositivo. La búsqueda interpreta frases en lenguaje natural para encontrar contactos por nombre o empresa. En Eight, revisé las reglas de visualización de un aviso de Eight Premium mostrado con TipKit y eliminé la barra de herramientas de la pantalla de presentación del plan, ampliando el espacio disponible para la página web. Escribí las especificaciones de ambos cambios antes de implementarlos.",
+      es: "Creé un prototipo para buscar tarjetas de presentación en el dispositivo. Podías escribir una frase en japonés y encontrar un contacto por su nombre o el de su empresa. Usé Foundation Models de Apple y MeCab. En Eight, ajusté cuándo aparecía el aviso de Eight Premium con TipKit y quité una barra de herramientas para darle más espacio a la página. Escribí las especificaciones de esos dos cambios antes de implementarlos.",
     },
   },
   {
@@ -168,7 +168,7 @@ const experience: Entry[] = [
       ja: "「家族アルバム みてね」では、写真に写った家族を認識してアルバム用の写真を提案するAI機能について、法的な要件に合わせて利用できる国を制限しました。国の判定結果をキャッシュしてAPIへの問い合わせを減らし、対応国・非対応国・国を判定できない場合の動作をSwift Testingでテストしました。また、iOS 26で不具合が出ていたPanModalをiOS標準のシートに置き換えました。",
       zh: "在「家家相簿」（FamilyAlbum），為 AI 照片推薦功能加入國別使用限制。這項功能會辨識照片中的家人，推薦適合放進相簿的照片；加入限制後，只會在法規允許的國家提供。將國家判定結果存入快取，以減少重複呼叫 API，並用 Swift Testing 測試可使用、不可使用及無法判定國家的情況。PanModal 在 iOS 26 出現問題後，也將相關畫面改用 iOS 原生的 sheet。",
       pt: "No FamilyAlbum, implementei restrições por país para um recurso de IA que identifica familiares nas fotos e sugere imagens para álbuns. O recurso ficou limitado aos países onde podia ser oferecido legalmente. Armazenei em cache o resultado da verificação do país para evitar consultas repetidas à API e usei Swift Testing para testar os casos de acesso permitido, negado e país não identificado. Também substituí o PanModal pelas sheets nativas do iOS depois que ele apresentou problemas no iOS 26.",
-      es: "En FamilyAlbum, implementé restricciones por país para una función de IA que identifica a los familiares en las fotos y sugiere imágenes para álbumes. La función quedó limitada a los países donde podía ofrecerse legalmente. Guardé en caché el resultado de la verificación del país para evitar consultas repetidas a la API y usé Swift Testing para probar los casos de acceso permitido, denegado y país no identificado. También sustituí PanModal por las sheets nativas de iOS después de que presentara problemas en iOS 26.",
+      es: "En FamilyAlbum, limité la disponibilidad de una función de IA a los países donde podía ofrecerse legalmente. La función reconoce a familiares en las fotos y sugiere cuáles añadir a un álbum. Guardé en caché el resultado de la verificación del país para evitar llamadas repetidas a la API y usé Swift Testing para cubrir tres casos: país habilitado, país no habilitado y país desconocido. También reemplacé PanModal por hojas modales nativas de iOS cuando empezó a fallar en iOS 26.",
     },
   },
 ]
@@ -209,7 +209,7 @@ const awards: Entry[] = [
       ja: "国費外国人留学生",
       zh: "MEXT 大學部獎學金",
       pt: "Bolsa MEXT (graduação)",
-      es: "Beca MEXT (grado)",
+      es: "Beca MEXT para estudios universitarios",
     },
     org: {
       en: "Ministry of Education of Japan",
@@ -223,7 +223,7 @@ const awards: Entry[] = [
       ja: "大使館推薦で国費外国人留学生（学部）に選ばれ、2023年に来日しました。",
       zh: "2023 年透過日本大使館推薦，獲得 MEXT 大學部獎學金，並赴日留學。",
       pt: "Fui selecionado para a bolsa MEXT de graduação após receber a recomendação da embaixada.",
-      es: "Fui seleccionado para la beca MEXT de grado tras recibir la recomendación de la embajada.",
+      es: "En 2023 llegué a Japón para estudiar con una beca MEXT, que obtuve por recomendación de la Embajada de Japón.",
     },
     links: [
       {
@@ -254,7 +254,7 @@ const community: Entry[] = [
       ja: "コアチームメンバー",
       zh: "核心團隊成員",
       pt: "Integrante da Core Team",
-      es: "Miembro del Core Team",
+      es: "Equipo central",
     },
     org: "Japan's Venture Academy",
     detail: studentOrganization,
@@ -306,7 +306,7 @@ const community: Entry[] = [
       ja: "ケース局メンバー",
       zh: "案例部門成員",
       pt: "Integrante do Case Department",
-      es: "Miembro del Case Department",
+      es: "Equipo de diseño de casos",
     },
     org: "OVAL JAPAN",
     detail: studentOrganization,
@@ -348,7 +348,7 @@ const community: Entry[] = [
       ja: "Google 学生アンバサダーの第1期生として、1,000人以上のフォロワーに向けて、日常でのAIの使い方を発信しました。また、大学生がAIを安全にうまく活用できるよう支援しました。",
       zh: "作為 Google 學生大使計畫的首屆成員，向超過 1,000 名追蹤者分享日常生活中如何使用 AI，也協助大學生更安全、有效地使用 AI。",
       pt: "Fiz parte da primeira turma de embaixadores estudantis do Google, compartilhando formas de usar IA no dia a dia com mais de 1.000 seguidores. Também ajudei outros universitários a usar IA com segurança e de forma prática.",
-      es: "Formé parte de la primera generación de embajadores estudiantiles de Google, compartiendo formas de usar la IA en el día a día con más de 1.000 seguidores. También ayudé a otros universitarios a usar la IA de forma segura y práctica.",
+      es: "Participé en la primera edición del programa de embajadores estudiantiles de Google, compartiendo formas de usar la IA en el día a día con más de 1.000 seguidores. También ayudé a otros universitarios a usar la IA de forma segura y práctica.",
     },
     links: [
       {
@@ -393,7 +393,7 @@ const hackathons: Entry[] = [
     date: { en: "Jun 2026", ja: "2026年6月", zh: "2026 年 6 月", pt: "jun 2026", es: "jun 2026" },
     title: "SDGs to Startups Hackathon",
     org: "Tokyo AI",
-    detail: { en: "1st Place", ja: "優勝", zh: "第一名", pt: "1º lugar", es: "1.er puesto" },
+    detail: { en: "1st Place", ja: "優勝", zh: "第一名", pt: "1º lugar", es: "Primer lugar" },
     place: tokyo,
     links: [
       {
@@ -431,7 +431,7 @@ const hackathons: Entry[] = [
     date: { en: "Sep 2024", ja: "2024年9月", zh: "2024 年 9 月", pt: "set 2024", es: "sep 2024" },
     title: "24-Hour Hackathon by 42 Asia",
     org: "SUTD & 42 Asia",
-    detail: { en: "2nd Place", ja: "準優勝", zh: "第二名", pt: "2º lugar", es: "2.º puesto" },
+    detail: { en: "2nd Place", ja: "準優勝", zh: "第二名", pt: "2º lugar", es: "Segundo lugar" },
     place: seoul,
     links: [
       {
@@ -539,7 +539,7 @@ const talks: Entry[] = [
       ja: "Innovation Academyと42 Tokyoのポッドキャストに出演し、韓国の学生と42 Networkについて話しました。",
       zh: "參與 Innovation Academy 與 42 Tokyo 合作的 podcast 節目，和韓國學生交流對 42 Network 的看法。",
       pt: "Participei de um podcast entre a Innovation Academy e a 42 Tokyo, em que conversei com estudantes coreanos sobre a 42 Network.",
-      es: "Participé en un podcast entre Innovation Academy y 42 Tokyo, en el que conversé con estudiantes coreanos sobre la 42 Network.",
+      es: "En un episodio del podcast de Innovation Academy y 42 Tokyo, conversé con estudiantes coreanos sobre la red 42.",
     },
   },
   {
@@ -740,7 +740,13 @@ const HomeProfile: QuartzComponent = ({ allFiles }: QuartzComponentProps) => {
       </Section>
       <Section
         id="awards"
-        title={{ en: "Awards", ja: "受賞・奨学金", zh: "獎項", pt: "Prêmios", es: "Premios" }}
+        title={{
+          en: "Awards & Scholarships",
+          ja: "受賞・奨学金",
+          zh: "獎項",
+          pt: "Prêmios e bolsas",
+          es: "Premios y becas",
+        }}
       >
         <EntryList entries={awards} />
       </Section>

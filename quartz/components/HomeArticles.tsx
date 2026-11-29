@@ -8,7 +8,7 @@ import { FilePath, resolveRelative } from "../util/path"
 import { unescapeHTML } from "../util/escape"
 import { getDate } from "./Date"
 import { byDateAndAlphabetical } from "./PageList"
-import { T } from "./localized"
+import { DocTitle, Localized, SiteLang, langTags, siteLangs, T } from "./localized"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { QuartzPluginData } from "../plugins/vfile"
 import style from "./styles/homeArticles.scss"
@@ -16,8 +16,71 @@ import style from "./styles/homeArticles.scss"
 import script from "./scripts/homeArticles.inline"
 
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
-const archiveDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
-// Dates and summaries stay in English, just like the articles themselves.
+const articlesTitle: Record<SiteLang, string> = {
+  en: "Articles",
+  ja: "記事",
+  zh: "文章",
+  pt: "Artigos",
+  es: "Artículos",
+}
+// The index's own labels are translated; titles and summaries stay in English, like the
+// articles themselves, and a note says so.
+const archiveDateFormats = Object.fromEntries(
+  siteLangs.map((lang) => [
+    lang,
+    new Intl.DateTimeFormat(lang === "en" ? "en-US" : langTags[lang], {
+      month: "short",
+      day: "numeric",
+    }),
+  ]),
+)
+// Intl's es style is "1 oct"; written Spanish reads more naturally as "1 de oct.".
+const esMonths = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+]
+const archiveDate = (date: Date): Localized => ({
+  ...(Object.fromEntries(
+    siteLangs.map((lang) => [lang, archiveDateFormats[lang].format(date)]),
+  ) as Record<SiteLang, string>),
+  es: `${date.getDate()} de ${esMonths[date.getMonth()]}${date.getMonth() === 4 ? "" : "."}`,
+})
+
+const tagLabels: Record<string, Localized> = {
+  algorithms: {
+    en: "algorithms",
+    ja: "アルゴリズム",
+    zh: "演算法",
+    pt: "algoritmos",
+    es: "algoritmos",
+  },
+  "bit-manipulation": {
+    en: "bit-manipulation",
+    ja: "ビット演算",
+    zh: "位元運算",
+    pt: "manipulação de bits",
+    es: "manipulación de bits",
+  },
+  internship: { en: "internship", ja: "インターン", zh: "實習", pt: "estágio", es: "pasantía" },
+}
+
+const undated: Localized = {
+  en: "Undated",
+  ja: "日付なし",
+  zh: "未標日期",
+  pt: "Sem data",
+  es: "Sin fecha",
+}
 // Section pages reached from the home splash; they host components, not writing.
 const sectionSlugs = new Set(["index", "about", "articles"])
 const summaryProcessor = unified()
@@ -142,7 +205,7 @@ export default (() => {
       : allArticles
     const articlesByYear = new Map<string, typeof otherArticles>()
     for (const page of otherArticles) {
-      const year = getDate(cfg, page)?.getFullYear().toString() ?? "Undated"
+      const year = getDate(cfg, page)?.getFullYear().toString() ?? ""
       const group = articlesByYear.get(year)
       if (group) group.push(page)
       else articlesByYear.set(year, [page])
@@ -158,8 +221,9 @@ export default (() => {
       <section class="home-articles" data-nosnippet="true">
         <header class="home-articles-header">
           <h1 class="home-articles-title">
-            <T text={{ en: "Articles", ja: "記事", zh: "文章", pt: "Artigos", es: "Artículos" }} />
+            <T text={articlesTitle} />
           </h1>
+          <DocTitle text={articlesTitle} />
           <button type="button" class="article-graph global-graph-icon">
             <svg
               class="article-graph-preview"
@@ -190,6 +254,17 @@ export default (() => {
             </svg>
           </button>
         </header>
+        <p class="home-articles-note">
+          <T
+            text={{
+              en: "",
+              ja: "記事は英語で書かれています",
+              zh: "文章以英文撰寫",
+              pt: "Artigos em inglês",
+              es: "Artículos en inglés",
+            }}
+          />
+        </p>
 
         {featuredArticle && (
           <article class="article-featured">
@@ -200,7 +275,17 @@ export default (() => {
             )}
             <div class="article-featured-copy">
               <p class="article-featured-meta">
-                <span>Featured</span>
+                <span>
+                  <T
+                    text={{
+                      en: "Featured",
+                      ja: "注目",
+                      zh: "精選",
+                      pt: "Destaque",
+                      es: "Destacado",
+                    }}
+                  />
+                </span>
                 <span aria-hidden="true" class="article-featured-divider">
                   ·
                 </span>
@@ -218,7 +303,7 @@ export default (() => {
         )}
         {Array.from(articlesByYear, ([year, articles]) => (
           <section class="article-year" key={year}>
-            <h2 class="article-year-heading">{year}</h2>
+            <h2 class="article-year-heading">{year ? year : <T text={undated} />}</h2>
             <ol class="article-index">
               {articles.map((page) => {
                 const title = page.frontmatter?.title ?? "Untitled"
@@ -232,10 +317,14 @@ export default (() => {
                       <p class="article-entry-meta">
                         {date && (
                           <time datetime={date.toISOString()}>
-                            {archiveDateFormat.format(date)}
+                            <T text={archiveDate(date)} />
                           </time>
                         )}
-                        {tag && <span class="article-entry-tag">{tag}</span>}
+                        {tag && (
+                          <span class="article-entry-tag">
+                            <T text={tagLabels[tag] ?? tag} />
+                          </span>
+                        )}
                       </p>
                       <div class="article-entry-body">
                         <h3 class="article-entry-title">

@@ -35,3 +35,9 @@ export const T = ({ text }: { text: Localized }) =>
       ))}
     </>
   )
+
+// The browser tab title. <title> lives in <head>, so leave a hidden marker the picker's
+// script reads to swap document.title along with the copy.
+export const DocTitle = ({ text }: { text: Record<SiteLang, string> }) => (
+  <span hidden data-doc-title={JSON.stringify(text)}></span>
+)

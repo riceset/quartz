@@ -20,6 +20,16 @@
   color: var(--dark);
 }
 
+// Under a translated heading, say up front that the articles themselves are in English.
+.home-articles-note {
+  @extend %article-meta;
+  margin: -1.25rem 0 2rem;
+}
+:root:not([data-lang="ja"]):not([data-lang="zh"]):not([data-lang="pt"]):not([data-lang="es"])
+  .home-articles-note {
+  display: none;
+}
+
 // Retain the interactive graph sketch, level with the heading.
 .article-graph {
   display: block;

@@ -1,6 +1,6 @@
 import DarkmodeConstructor from "./Darkmode"
 import LanguagePickerConstructor from "./LanguagePicker"
-import { Localized, localizedAttrs, T } from "./localized"
+import { DocTitle, Localized, localizedAttrs, SiteLang, T } from "./localized"
 import { doodlePaths, doodleViewBox } from "./doodle"
 import { socialLinks } from "./socialIcons"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
@@ -13,7 +13,7 @@ import script from "./scripts/homeSplash.inline"
 const SplashDarkmode = DarkmodeConstructor()
 const SplashLanguagePicker = LanguagePickerConstructor()
 
-const name: Localized = {
+const name: Record<SiteLang, string> = {
   en: "Thiago Komeno",
   ja: "米野ティアゴ",
   zh: "米野雅各",
@@ -75,6 +75,7 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
         <div class="splash-signature">
           <h1 class="splash-name">
             <T text={name} />
+            <DocTitle text={name} />
           </h1>
           <nav
             class="splash-nav"

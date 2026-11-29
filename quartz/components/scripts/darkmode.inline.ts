@@ -38,6 +38,20 @@ const applyTheme = (theme: "light" | "dark") => {
 
 applyTheme(currentTheme)
 
+// Name each theme toggle for the action it performs, in the page's language.
+const labelThemeToggles = () => {
+  const theme = document.documentElement.getAttribute("saved-theme") === "dark" ? "dark" : "light"
+  const lang = document.documentElement.getAttribute("data-lang") ?? "en"
+  for (const button of document.querySelectorAll<HTMLElement>("[data-theme-labels]")) {
+    const labels: Record<string, Record<string, string>> = JSON.parse(button.dataset.themeLabels!)
+    const label = labels[theme][lang] ?? labels[theme].en
+    button.setAttribute("aria-label", label)
+    button.setAttribute("title", label)
+  }
+}
+document.addEventListener("langchange", labelThemeToggles)
+document.addEventListener("themechange", labelThemeToggles)
+
 // Safari can restore a page from its back-forward cache without a full reload.
 window.addEventListener("pageshow", refreshSafariChrome)
 
@@ -50,6 +64,7 @@ const emitThemeChangeEvent = (theme: "light" | "dark") => {
 
 document.addEventListener("nav", () => {
   applyTheme(document.documentElement.getAttribute("saved-theme") === "dark" ? "dark" : "light")
+  labelThemeToggles()
 
   const switchTheme = () => {
     const newTheme =
