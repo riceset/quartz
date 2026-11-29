@@ -23,8 +23,8 @@ const SCRAMBLE_MS = 800 // how long each cell flickers before settling
 const DOUBLE_TAP_MS = 350 // taps closer than this count as a double-tap, which Safari zooms on
 const SPIN_BOOST = 7 // extra speed at the peak of a click: 1 + 7 = 8×, Ghostty's 30 → 240fps
 const SPIN_DECAY_MS = 450 // time constant of the ease back to normal speed
-const POKE_RADIUS = 9 // reach of a poke, in rows (a Gaussian falloff, not a hard edge)
-const POKE_PUSH = 2.2 // peak shove at the centre of a poke, in rows
+const POKE_RADIUS = 6.5 // reach of a poke, in rows (a Gaussian falloff, not a hard edge)
+const POKE_PUSH = 1.6 // peak shove at the centre of a poke, in rows
 const POKE_HZ = 3 // wobble frequency of the spring-back
 const POKE_DECAY_MS = 260 // time constant of the wobble dying out
 const POKE_LIFE_MS = 1400 // drop a poke once its wobble is invisible
