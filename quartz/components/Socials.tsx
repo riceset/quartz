@@ -12,7 +12,6 @@ const emailLabel = {
   ja: "メール",
   zh: "電子郵件",
   pt: "E-mail",
-  es: "Correo electrónico",
 }
 
 const Socials: QuartzComponent = ({ displayClass }: QuartzComponentProps) => {

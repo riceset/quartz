@@ -18,7 +18,6 @@ const name: Record<SiteLang, string> = {
   ja: "米野ティアゴ",
   zh: "米野雅各",
   pt: "Thiago Komeno",
-  es: "Thiago Komeno",
 }
 
 const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
@@ -26,15 +25,15 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
   const navLinks: { href: string; label: Localized }[] = [
     {
       href: section("about"),
-      label: { en: "About", ja: "自己紹介", zh: "關於我", pt: "Sobre", es: "Sobre" },
+      label: { en: "About", ja: "自己紹介", zh: "關於我", pt: "Sobre" },
     },
     {
       href: section("articles"),
-      label: { en: "Articles", ja: "記事", zh: "文章", pt: "Artigos", es: "Artículos" },
+      label: { en: "Articles", ja: "記事", zh: "文章", pt: "Artigos" },
     },
     {
       href: "mailto:komeno@riceset.com",
-      label: { en: "Contact", ja: "連絡", zh: "聯絡", pt: "Contato", es: "Contacto" },
+      label: { en: "Contact", ja: "連絡", zh: "聯絡", pt: "Contato" },
     },
   ]
 
@@ -43,7 +42,7 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
       <div class="splash-top">
         {/* Tokyo local time. */}
         <p class="splash-note">
-          <T text={{ en: "Tokyo", ja: "東京", zh: "東京", pt: "Tóquio", es: "Tokio" }} />
+          <T text={{ en: "Tokyo", ja: "東京", zh: "東京", pt: "Tóquio" }} />
           <span aria-hidden="true"> · </span>
           <span data-splash-clock>JST</span>
         </p>
@@ -85,7 +84,6 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
                 ja: "ページ",
                 zh: "頁面",
                 pt: "Seções",
-                es: "Secciones",
               },
             })}
           >

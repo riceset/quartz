@@ -12,14 +12,12 @@ const themeLabels = {
     ja: "ダークモードに切り替える",
     zh: "切換至深色模式",
     pt: "Mudar para o modo escuro",
-    es: "Cambiar a modo oscuro",
   },
   dark: {
     en: "Switch to light mode",
     ja: "ライトモードに切り替える",
     zh: "切換至淺色模式",
     pt: "Mudar para o modo claro",
-    es: "Cambiar a modo claro",
   },
 }
 

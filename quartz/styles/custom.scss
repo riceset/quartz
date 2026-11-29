@@ -19,12 +19,11 @@ body[data-slug="LINE-Internship"] article {
 
 // Language picker: translated copy renders once per language (see components/localized.tsx);
 // show only the chosen one. English is the default, including before scripts run.
-:root:not([data-lang="ja"]):not([data-lang="zh"]):not([data-lang="pt"]):not([data-lang="es"])
+:root:not([data-lang="ja"]):not([data-lang="zh"]):not([data-lang="pt"])
   [data-text-lang]:not([data-text-lang="en"]),
 :root[data-lang="ja"] [data-text-lang]:not([data-text-lang="ja"]),
 :root[data-lang="zh"] [data-text-lang]:not([data-text-lang="zh"]),
-:root[data-lang="pt"] [data-text-lang]:not([data-text-lang="pt"]),
-:root[data-lang="es"] [data-text-lang]:not([data-text-lang="es"]) {
+:root[data-lang="pt"] [data-text-lang]:not([data-text-lang="pt"]) {
   display: none !important;
 }
 

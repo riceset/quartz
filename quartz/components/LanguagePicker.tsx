@@ -8,27 +8,22 @@ import { T } from "./localized"
 const options = [
   {
     value: "en",
-    label: { en: "English", ja: "英語", zh: "英文", pt: "Inglês", es: "Inglés" },
+    label: { en: "English", ja: "英語", zh: "英文", pt: "Inglês" },
     code: "EN",
   },
   {
     value: "pt",
-    label: { en: "Portuguese", ja: "葡語", zh: "葡文", pt: "Português", es: "Portugués" },
+    label: { en: "Portuguese", ja: "葡語", zh: "葡文", pt: "Português" },
     code: "PT",
   },
   {
-    value: "es",
-    label: { en: "Spanish", ja: "西語", zh: "西文", pt: "Espanhol", es: "Español" },
-    code: "ES",
-  },
-  {
     value: "ja",
-    label: { en: "Japanese", ja: "日本語", zh: "日文", pt: "Japonês", es: "Japonés" },
+    label: { en: "Japanese", ja: "日本語", zh: "日文", pt: "Japonês" },
     code: "JA",
   },
   {
     value: "zh",
-    label: { en: "Mandarin", ja: "中国語", zh: "中文", pt: "Mandarim", es: "Mandarín" },
+    label: { en: "Mandarin", ja: "中国語", zh: "中文", pt: "Mandarim" },
     code: "ZH",
   },
 ] as const
@@ -45,7 +40,7 @@ const LanguagePicker: QuartzComponent = ({ displayClass }: QuartzComponentProps)
       aria-label="Language / 言語 / 語言 / Idioma"
       title="Language / 言語 / 語言 / Idioma"
     >
-      <T text={{ en: "EN", ja: "JA", zh: "ZH", pt: "PT", es: "ES" }} />
+      <T text={{ en: "EN", ja: "JA", zh: "ZH", pt: "PT" }} />
     </button>
     <div class="lang-picker-menu" role="menu" aria-label="Language / 言語 / 語言 / Idioma">
       {options.map(({ value, label, code }) => (
