@@ -27,7 +27,6 @@ const articlesTitle: Record<SiteLang, string> = {
   ja: "記事",
   zh: "文章",
   pt: "Artigos",
-  es: "Artículos",
 }
 // The index's own labels are translated; titles and summaries stay in English, like the
 // articles themselves, and a note says so.
@@ -45,33 +44,8 @@ const localizedDate =
       SiteLang,
       string
     >
-const archiveSlipFormat = localizedDate(dateFormats({ month: "short", year: "numeric" }))
-const archiveDayFormat = localizedDate(dateFormats({ month: "short", day: "numeric" }))
-// Intl's es style is "1 oct"; written Spanish reads more naturally as "1 de oct.".
-const esMonths = [
-  "ene",
-  "feb",
-  "mar",
-  "abr",
-  "may",
-  "jun",
-  "jul",
-  "ago",
-  "sep",
-  "oct",
-  "nov",
-  "dic",
-]
-const archiveDate = (date: Date): Localized => ({
-  ...(archiveDayFormat(date) as Record<SiteLang, string>),
-  es: `${date.getDate()} de ${esMonths[date.getMonth()]}${date.getMonth() === 4 ? "" : "."}`,
-})
-
-// Same Spanish abbreviations as above; Intl writes "sept".
-const archiveSlipDate = (date: Date): Localized => ({
-  ...(archiveSlipFormat(date) as Record<SiteLang, string>),
-  es: `${esMonths[date.getMonth()]} ${date.getFullYear()}`,
-})
+const archiveSlipDate = localizedDate(dateFormats({ month: "short", year: "numeric" }))
+const archiveDate = localizedDate(dateFormats({ month: "short", day: "numeric" }))
 
 const tagLabels: Record<string, Localized> = {
   algorithms: {
@@ -79,16 +53,14 @@ const tagLabels: Record<string, Localized> = {
     ja: "アルゴリズム",
     zh: "演算法",
     pt: "algoritmos",
-    es: "algoritmos",
   },
   "bit-manipulation": {
     en: "bit-manipulation",
     ja: "ビット演算",
     zh: "位元運算",
     pt: "manipulação de bits",
-    es: "manipulación de bits",
   },
-  internship: { en: "internship", ja: "インターン", zh: "實習", pt: "estágio", es: "pasantía" },
+  internship: { en: "internship", ja: "インターン", zh: "實習", pt: "estágio" },
 }
 const Tag = ({ tag }: { tag: string }) => <T text={tagLabels[tag] ?? tag} />
 
@@ -97,7 +69,6 @@ const undated: Localized = {
   ja: "日付なし",
   zh: "未標日期",
   pt: "Sem data",
-  es: "Sin fecha",
 }
 // Section pages reached from the home splash; they host components, not writing.
 const sectionSlugs = new Set(["index", "about", "articles"])
@@ -246,7 +217,7 @@ const ArchiveChest = ({
   return (
     <section class="article-archive" data-archive>
       <h2 class="article-year-heading">
-        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo", es: "Archivo" }} />
+        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
       </h2>
       <div class="archive-head">
         <button
@@ -261,7 +232,6 @@ const ArchiveChest = ({
               ja: "アーカイブの宝箱",
               zh: "封存寶箱",
               pt: "Baú do arquivo",
-              es: "Cofre del archivo",
             },
           })}
         >
@@ -383,7 +353,6 @@ export default (() => {
               ja: "記事は英語で書かれています",
               zh: "文章以英文撰寫",
               pt: "Artigos em inglês",
-              es: "Artículos en inglés",
             }}
           />
         </p>
@@ -404,7 +373,6 @@ export default (() => {
                       ja: "注目",
                       zh: "精選",
                       pt: "Destaque",
-                      es: "Destacado",
                     }}
                   />
                 </span>

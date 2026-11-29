@@ -1,6 +1,6 @@
 // Site languages offered by the language picker. Article bodies stay in English; only the
 // site's own copy (splash, About, Articles) is translated.
-export const siteLangs = ["en", "ja", "zh", "pt", "es"] as const
+export const siteLangs = ["en", "ja", "zh", "pt"] as const
 export type SiteLang = (typeof siteLangs)[number]
 
 // BCP 47 tags, so each translation picks up the right CJK glyphs and fonts.
@@ -9,7 +9,6 @@ export const langTags: Record<SiteLang, string> = {
   ja: "ja",
   zh: "zh-Hant",
   pt: "pt-BR",
-  es: "es",
 }
 
 export type Localized = string | Record<SiteLang, string>

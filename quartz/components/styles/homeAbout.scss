@@ -143,11 +143,6 @@
     font-size: min(1.7rem, calc((100vw - 2rem) / 13));
   }
 
-  // The Spanish line is close to the Portuguese one in length.
-  html[data-lang="es"] .home-about-copy > h2 {
-    font-size: min(1.7rem, calc((100vw - 2rem) / 13));
-  }
-
   // The Japanese line is 17 full-width glyphs, punctuation included; scale it to
   // the column so it never wraps.
   html[data-lang="ja"] .home-about-copy > h2 {
