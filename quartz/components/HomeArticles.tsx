@@ -8,14 +8,20 @@ import { FilePath, resolveRelative } from "../util/path"
 import { unescapeHTML } from "../util/escape"
 import { getDate } from "./Date"
 import { byDateAndAlphabetical } from "./PageList"
-import { DocTitle, Localized, SiteLang, langTags, siteLangs, T } from "./localized"
+import { DocTitle, Localized, SiteLang, langTags, localizedAttrs, siteLangs, T } from "./localized"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { QuartzPluginData } from "../plugins/vfile"
+import { concatenateResources } from "../util/resources"
 import style from "./styles/homeArticles.scss"
+import archiveStyle from "./styles/archiveChest.scss"
 // @ts-ignore
 import script from "./scripts/homeArticles.inline"
+// @ts-ignore
+import archiveScript from "./scripts/archiveChest.inline"
 
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
+// Everything written before this article is packed away in the archive chest.
+const archiveCutoffSlug = "Swift-Student-Challenge-2025"
 const articlesTitle: Record<SiteLang, string> = {
   en: "Articles",
   ja: "記事",
@@ -25,15 +31,22 @@ const articlesTitle: Record<SiteLang, string> = {
 }
 // The index's own labels are translated; titles and summaries stay in English, like the
 // articles themselves, and a note says so.
-const archiveDateFormats = Object.fromEntries(
-  siteLangs.map((lang) => [
-    lang,
-    new Intl.DateTimeFormat(lang === "en" ? "en-US" : langTags[lang], {
-      month: "short",
-      day: "numeric",
-    }),
-  ]),
-)
+const dateFormats = (options: Intl.DateTimeFormatOptions) =>
+  Object.fromEntries(
+    siteLangs.map((lang) => [
+      lang,
+      new Intl.DateTimeFormat(lang === "en" ? "en-US" : langTags[lang], options),
+    ]),
+  ) as Record<SiteLang, Intl.DateTimeFormat>
+const localizedDate =
+  (formats: Record<SiteLang, Intl.DateTimeFormat>) =>
+  (date: Date): Localized =>
+    Object.fromEntries(siteLangs.map((lang) => [lang, formats[lang].format(date)])) as Record<
+      SiteLang,
+      string
+    >
+const archiveSlipDate = localizedDate(dateFormats({ month: "short", year: "numeric" }))
+const archiveDayFormat = localizedDate(dateFormats({ month: "short", day: "numeric" }))
 // Intl's es style is "1 oct"; written Spanish reads more naturally as "1 de oct.".
 const esMonths = [
   "ene",
@@ -50,9 +63,7 @@ const esMonths = [
   "dic",
 ]
 const archiveDate = (date: Date): Localized => ({
-  ...(Object.fromEntries(
-    siteLangs.map((lang) => [lang, archiveDateFormats[lang].format(date)]),
-  ) as Record<SiteLang, string>),
+  ...(archiveDayFormat(date) as Record<SiteLang, string>),
   es: `${date.getDate()} de ${esMonths[date.getMonth()]}${date.getMonth() === 4 ? "" : "."}`,
 })
 
@@ -73,6 +84,7 @@ const tagLabels: Record<string, Localized> = {
   },
   internship: { en: "internship", ja: "インターン", zh: "實習", pt: "estágio", es: "pasantía" },
 }
+const Tag = ({ tag }: { tag: string }) => <T text={tagLabels[tag] ?? tag} />
 
 const undated: Localized = {
   en: "Undated",
@@ -193,6 +205,102 @@ const Excerpt = ({ summary }: { summary: string }) => (
   <div class="article-excerpt">{renderSummary(summary)}</div>
 )
 
+// A small wooden chest built from CSS 3D faces. Opening it swings the lid back on its hinge
+// and the archived articles fly out of it as paper slips (see archiveChest.inline.ts).
+const ChestBox = ({ part }: { part: "body" | "lid" }) => (
+  <span class={`chest-${part}`}>
+    {["front", "back", "left", "right", part === "body" ? "bottom" : "top"].map((face) => (
+      <span class={`chest-face chest-${part}-${face}`} />
+    ))}
+    {part === "body" ? (
+      <>
+        {["front", "back", "left", "right", "floor"].map((face) => (
+          <span class={`chest-face chest-inner chest-inner-${face}`} />
+        ))}
+        {["front", "back", "left", "right"].map((side) => (
+          <span class={`chest-face chest-rim chest-rim-${side}`} />
+        ))}
+        <span class="chest-glow" />
+      </>
+    ) : (
+      <span class="chest-face chest-lid-under" />
+    )}
+  </span>
+)
+
+const ArchiveChest = ({
+  articles,
+  hrefFor,
+  dateFor,
+}: {
+  articles: QuartzPluginData[]
+  hrefFor: (page: QuartzPluginData) => string
+  dateFor: (page: QuartzPluginData) => Date | undefined
+}) => {
+  return (
+    <section class="article-archive" data-archive>
+      <h2 class="article-year-heading">
+        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo", es: "Archivo" }} />
+      </h2>
+      <div class="archive-head">
+        <button
+          type="button"
+          class="archive-chest"
+          aria-expanded="false"
+          aria-controls="article-archive-list"
+          data-archive-chest
+          {...localizedAttrs({
+            "aria-label": {
+              en: "Archive chest",
+              ja: "アーカイブの宝箱",
+              zh: "封存寶箱",
+              pt: "Baú do arquivo",
+              es: "Cofre del archivo",
+            },
+          })}
+        >
+          <span class="chest" data-chest>
+            <span class="chest-shadow" />
+            <ChestBox part="body" />
+            <ChestBox part="lid" />
+          </span>
+        </button>
+      </div>
+      <ol id="article-archive-list" class="archive-list" data-archive-list hidden>
+        {articles.map((page, i) => {
+          const title = page.frontmatter?.title ?? "Untitled"
+          const date = dateFor(page)
+          const tag = page.frontmatter?.tags?.[0]
+          // A fixed, uneven tilt per slip so the pile looks hand-placed but renders the same every build.
+          const tilt = (((i * 37) % 7) - 3) * 0.45
+          return (
+            <li class="archive-item" style={`--slip-tilt: ${tilt}deg`}>
+              <a class="archive-slip" href={hrefFor(page)}>
+                {/* The link stays still so hovering its edge is stable; only the card inside tilts and lifts. */}
+                <span class="archive-slip-card">
+                  <span class="archive-slip-meta">
+                    {date && (
+                      <time datetime={date.toISOString()}>
+                        <T text={archiveSlipDate(date)} />
+                      </time>
+                    )}
+                    {tag && (
+                      <span class="archive-slip-tag">
+                        <Tag tag={tag} />
+                      </span>
+                    )}
+                  </span>
+                  <span class="archive-slip-title">{title}</span>
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
 export default (() => {
   const HomeArticles: QuartzComponent = (props: QuartzComponentProps) => {
     const { allFiles, fileData, cfg } = props
@@ -203,8 +311,16 @@ export default (() => {
     const otherArticles = featuredArticle
       ? allArticles.filter((page) => page.slug !== featuredArticle.slug)
       : allArticles
-    const articlesByYear = new Map<string, typeof otherArticles>()
-    for (const page of otherArticles) {
+    const cutoffPage = allArticles.find((page) => page.slug === archiveCutoffSlug)
+    const cutoffDate = cutoffPage ? getDate(cfg, cutoffPage) : undefined
+    const isArchived = (page: QuartzPluginData) => {
+      const date = getDate(cfg, page)
+      return !!cutoffDate && !!date && date < cutoffDate
+    }
+    const archivedArticles = otherArticles.filter(isArchived)
+    const currentArticles = otherArticles.filter((page) => !isArchived(page))
+    const articlesByYear = new Map<string, typeof currentArticles>()
+    for (const page of currentArticles) {
       const year = getDate(cfg, page)?.getFullYear().toString() ?? ""
       const group = articlesByYear.get(year)
       if (group) group.push(page)
@@ -322,7 +438,7 @@ export default (() => {
                         )}
                         {tag && (
                           <span class="article-entry-tag">
-                            <T text={tagLabels[tag] ?? tag} />
+                            <Tag tag={tag} />
                           </span>
                         )}
                       </p>
@@ -339,11 +455,18 @@ export default (() => {
             </ol>
           </section>
         ))}
+        {archivedArticles.length > 0 && (
+          <ArchiveChest
+            articles={archivedArticles}
+            hrefFor={(page) => resolveRelative(fileData.slug!, page.slug!)}
+            dateFor={(page) => getDate(cfg, page)}
+          />
+        )}
       </section>
     )
   }
 
-  HomeArticles.css = style
-  HomeArticles.afterDOMLoaded = script
+  HomeArticles.css = concatenateResources(style, archiveStyle)
+  HomeArticles.afterDOMLoaded = concatenateResources(script, archiveScript)
   return HomeArticles
 }) satisfies QuartzComponentConstructor

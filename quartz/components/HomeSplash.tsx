@@ -26,7 +26,7 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
   const navLinks: { href: string; label: Localized }[] = [
     {
       href: section("about"),
-      label: { en: "About", ja: "自己紹介", zh: "關於我", pt: "Sobre", es: "Sobre mí" },
+      label: { en: "About", ja: "自己紹介", zh: "關於我", pt: "Sobre", es: "Sobre" },
     },
     {
       href: section("articles"),

@@ -7,7 +7,7 @@ const aboutTitle: Record<SiteLang, string> = {
   ja: "自己紹介",
   zh: "關於我",
   pt: "Sobre",
-  es: "Sobre mí",
+  es: "Sobre",
 }
 
 const HomeAbout: QuartzComponent = () => (
