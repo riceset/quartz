@@ -29,6 +29,7 @@ const POKE_HZ = 3 // wobble frequency of the spring-back
 const POKE_DECAY_MS = 260 // time constant of the wobble dying out
 const POKE_LIFE_MS = 1400 // drop a poke once its wobble is invisible
 const MAX_POKES = 4
+const WARM_BUDGET_MS = 6 // main-thread time per background pose-warming slot
 // Phones report a devicePixelRatio of 3, which makes the canvas 9× the pixels of its CSS
 // size. The glyphs are 5–8px halftone dots, so 2× is already sharp and cuts the fill
 // work by more than half on those screens.
@@ -231,22 +232,30 @@ document.addEventListener("nav", () => {
   // Rasterizing a pose (fill + getImageData readback + flood fill) is the most expensive
   // step. Left lazy, a click's 8× spin needs a fresh pose almost every frame until the loop
   // has been seen once, which is what made early taps stutter on phones. Instead, fill the
-  // cache in the background, one pose per idle slot, so the spin only ever reads it.
-  // Older iOS Safari has no requestIdleCallback; a short timeout is a fine stand-in.
+  // cache in the background so the spin only ever reads it.
+  // Each slot rasterizes as many poses as fit in WARM_BUDGET_MS rather than just one: at one
+  // pose per slot, iOS Safari (no requestIdleCallback, so a timeout stand-in) needed several
+  // seconds to fill the loop, taps landed on uncached poses, and the spin froze on a stale
+  // pose and then jumped ahead. Chunked, the whole loop is ready before the intro finishes.
   const hasIdle = typeof window.requestIdleCallback === "function"
   const idle = (fn: () => void) =>
-    hasIdle ? window.requestIdleCallback(fn, { timeout: 200 }) : window.setTimeout(fn, 32)
+    hasIdle ? window.requestIdleCallback(fn, { timeout: 200 }) : window.setTimeout(fn, 4)
   const cancelIdle = (id: number) =>
     hasIdle ? window.cancelIdleCallback(id) : window.clearTimeout(id)
   const warmPoses = () => {
     cancelIdle(warmTimer)
     if (reduceMotion.matches || cols === 0) return
-    let next = 0
     const step = () => {
-      while (next < LOOP_FRAMES && poses.has(next)) next++
-      if (next >= LOOP_FRAMES) return
-      poseAt(next)
-      warmTimer = idle(step)
+      const began = performance.now()
+      // Warm forward from the current pose: that's the direction a tap's spin travels.
+      const from = Math.floor(phase * LOOP_FRAMES) % LOOP_FRAMES
+      for (let k = 0; k < LOOP_FRAMES; k++) {
+        const index = (from + k) % LOOP_FRAMES
+        if (poses.has(index)) continue
+        poseAt(index)
+        if (performance.now() - began > WARM_BUDGET_MS) break
+      }
+      if (poses.size < LOOP_FRAMES) warmTimer = idle(step)
     }
     warmTimer = idle(step)
   }
