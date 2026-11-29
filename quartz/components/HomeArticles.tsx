@@ -8,7 +8,7 @@ import { FilePath, resolveRelative } from "../util/path"
 import { unescapeHTML } from "../util/escape"
 import { getDate } from "./Date"
 import { byDateAndAlphabetical } from "./PageList"
-import { T } from "./localized"
+import { T, localizedAttrs } from "./localized"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { QuartzPluginData } from "../plugins/vfile"
 import { concatenateResources } from "../util/resources"
@@ -159,68 +159,41 @@ const ChestBox = ({ part }: { part: "body" | "lid" }) => (
 
 const ArchiveChest = ({
   articles,
-  span,
   hrefFor,
   dateFor,
 }: {
   articles: QuartzPluginData[]
-  span: string
   hrefFor: (page: QuartzPluginData) => string
   dateFor: (page: QuartzPluginData) => Date | undefined
 }) => {
-  const n = articles.length
   return (
     <section class="article-archive" data-archive>
       <h2 class="article-year-heading">
         <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
       </h2>
-      <button
-        type="button"
-        class="archive-chest"
-        aria-expanded="false"
-        aria-controls="article-archive-list"
-        data-archive-chest
-      >
-        <span class="archive-chest-stage" aria-hidden="true">
+      <div class="archive-head">
+        <button
+          type="button"
+          class="archive-chest"
+          aria-expanded="false"
+          aria-controls="article-archive-list"
+          data-archive-chest
+          {...localizedAttrs({
+            "aria-label": {
+              en: "Archive chest",
+              ja: "アーカイブの宝箱",
+              zh: "封存寶箱",
+              pt: "Baú do arquivo",
+            },
+          })}
+        >
           <span class="chest" data-chest>
             <span class="chest-shadow" />
             <ChestBox part="body" />
             <ChestBox part="lid" />
           </span>
-        </span>
-        <span class="archive-chest-label">
-          <span class="archive-chest-count">
-            <T
-              text={{
-                en: `${n} older articles · ${span}`,
-                ja: `過去の記事 ${n}本 · ${span}`,
-                zh: `${n} 篇舊文章 · ${span}`,
-                pt: `${n} artigos antigos · ${span}`,
-              }}
-            />
-          </span>
-          <span class="archive-chest-hint archive-chest-hint-open">
-            <T
-              text={{
-                en: "Open the chest",
-                ja: "宝箱を開ける",
-                zh: "打開寶箱",
-                pt: "Abrir o baú",
-              }}
-            />
-          </span>
-          <span class="archive-chest-hint archive-chest-hint-close">
-            <T
-              text={{
-                en: "Close the chest",
-                ja: "宝箱を閉じる",
-                zh: "關上寶箱",
-                pt: "Fechar o baú",
-              }}
-            />
-          </span>
-        </span>
-      </button>
+        </button>
+      </div>
       <ol id="article-archive-list" class="archive-list" data-archive-list hidden>
         {articles.map((page, i) => {
           const title = page.frontmatter?.title ?? "Untitled"
@@ -265,12 +238,6 @@ export default (() => {
     }
     const archivedArticles = otherArticles.filter(isArchived)
     const currentArticles = otherArticles.filter((page) => !isArchived(page))
-    const archiveYears = archivedArticles
-      .map((page) => getDate(cfg, page)?.getFullYear())
-      .filter((year): year is number => year !== undefined)
-    const archiveSpan = archiveYears.length
-      ? `${Math.min(...archiveYears)}–${Math.max(...archiveYears)}`
-      : ""
     const articlesByYear = new Map<string, typeof currentArticles>()
     for (const page of currentArticles) {
       const year = getDate(cfg, page)?.getFullYear().toString() ?? "Undated"
@@ -384,7 +351,6 @@ export default (() => {
         {archivedArticles.length > 0 && (
           <ArchiveChest
             articles={archivedArticles}
-            span={archiveSpan}
             hrefFor={(page) => resolveRelative(fileData.slug!, page.slug!)}
             dateFor={(page) => getDate(cfg, page)}
           />

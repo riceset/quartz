@@ -12,6 +12,8 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
 
 .article-archive {
   margin-top: 3.5rem;
+  // Where opening the chest scrolls the heading to.
+  scroll-margin-top: 1.5rem;
   --chest-wood: #9a6338;
   --chest-wood-dark: #6d4022;
   --chest-seam: rgba(48, 22, 6, 0.5);
@@ -27,36 +29,41 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   --chest-inside: #1c1009;
 }
 
-// The whole chest and its caption are one button, so the chest is reachable by keyboard
-// and announces whether the list is expanded.
-.archive-chest {
+// The chest sits centred on the page, on the same axis as the footer's copyright line.
+// The stage keeps empty room above the chest for the open lid; pulling it up tucks that
+// room beside the short "Archive" heading instead of leaving a blank band.
+.archive-head {
   display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  margin: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  &:focus-visible {
-    outline: 2px solid var(--tertiary);
-    outline-offset: 6px;
-    border-radius: 12px;
-  }
+  justify-content: center;
+  margin-top: -1.5rem;
 }
 
-.archive-chest-stage {
+// The button is the 3D stage, so the chest is reachable by keyboard and announces whether
+// the list is expanded. The stage itself ignores the pointer; only the chest's drawn faces
+// take taps (they bubble up to the button), so empty space around the chest isn't a target.
+.archive-chest {
   position: relative;
   display: block;
   flex: none;
   width: 230px;
   height: 222px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
   perspective: 820px;
   perspective-origin: 50% 30%;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+  & .chest-face {
+    pointer-events: auto;
+    cursor: pointer;
+  }
 }
 
 .chest {
@@ -245,7 +252,6 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   );
   filter: blur(6px);
   opacity: 0;
-  pointer-events: none;
   transform-origin: 50% 100%;
   transform: scaleY(0.3);
   transition:
@@ -390,43 +396,10 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   }
 }
 
-// ---------- Caption ----------
-
-.archive-chest-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  min-width: 0;
-}
-.archive-chest-count {
-  color: color-mix(in srgb, var(--darkgray) 72%, var(--gray) 28%);
-  font-family: var(--headerFont);
-  font-size: 0.68rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.065em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-.archive-chest-hint {
-  color: var(--dark);
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-size: 1.5rem;
-  line-height: 1.14;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  transition: text-decoration-color 0.15s ease;
-}
-@media (hover: hover) {
-  .archive-chest:hover .archive-chest-hint {
-    text-decoration-color: var(--dark);
-  }
-}
-.archive-chest[aria-expanded="true"] .archive-chest-hint-open,
-.archive-chest[aria-expanded="false"] .archive-chest-hint-close {
-  display: none;
+// Restoring a chest that was left open shows it open straight away, without the swing.
+.chest[data-instant],
+.chest[data-instant] * {
+  transition: none !important;
 }
 
 // ---------- Paper slips ----------
@@ -447,26 +420,26 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   margin: 0;
   padding: 0;
 }
+// Plain cards in the site's own colours: near-white on the light theme, near-black on the
+// dark one, each slightly tilted so the pile looks hand-placed.
 .archive-slip {
+  --card-bg: color-mix(in srgb, var(--light) 35%, white);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.45rem;
   box-sizing: border-box;
   height: 100%;
-  padding: 0.85rem 1rem 0.95rem;
+  padding: 1rem 1.15rem 1.1rem;
   font-weight: inherit;
-  background: var(--archive-paper);
+  background: var(--card-bg);
   border: 1px solid var(--lightgray);
-  border-radius: 4px;
-  box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.03),
-    0 6px 14px -10px rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  box-shadow: 0 8px 18px -14px rgba(0, 0, 0, 0.35);
   transform: rotate(var(--slip-tilt, 0deg));
   transition:
     transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1),
     box-shadow 0.25s ease;
   -webkit-tap-highlight-color: transparent;
-  --archive-paper: color-mix(in srgb, var(--light) 60%, white);
   &,
   &:visited,
   &:hover {
@@ -478,15 +451,17 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   }
 }
 :root[saved-theme="dark"] .archive-slip {
-  --archive-paper: color-mix(in srgb, var(--light) 90%, white);
+  --card-bg: color-mix(in srgb, var(--light) 45%, black);
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.9);
 }
 @media (hover: hover) {
   .archive-slip:hover {
-    background: var(--archive-paper);
+    background: var(--card-bg);
     transform: rotate(0deg) translateY(-2px);
-    box-shadow:
-      0 1px 0 rgba(0, 0, 0, 0.03),
-      0 12px 22px -12px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.4);
+  }
+  :root[saved-theme="dark"] .archive-slip:hover {
+    box-shadow: 0 14px 26px -14px rgba(0, 0, 0, 0.95);
   }
 }
 .archive-slip-meta {
@@ -513,24 +488,29 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
 }
 .archive-slip-title {
   font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   line-height: 1.15;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
+// Phones: a smaller chest and a single column of slips.
 @media all and (max-width: 620px) {
-  .archive-chest {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.25rem;
+  // Clear the floating toolbar at the top of the screen.
+  .article-archive {
+    scroll-margin-top: 6rem;
   }
-  .archive-chest-stage {
-    width: 210px;
-    margin-left: -0.75rem;
+  .archive-chest {
+    width: 168px;
+    height: 182px;
+  }
+  .chest {
+    top: 88px;
+    scale: 0.8;
   }
   .archive-list {
     grid-template-columns: 1fr;
+    margin-top: 1.25rem;
   }
 }
 
@@ -539,7 +519,6 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   .chest-lid,
   .chest-glow,
   .archive-slip,
-  .archive-chest-hint,
   .archive-chest[aria-expanded] .chest-lid {
     transition: none !important;
   }
