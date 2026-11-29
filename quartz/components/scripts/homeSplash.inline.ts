@@ -29,6 +29,11 @@ const POKE_HZ = 3 // wobble frequency of the spring-back
 const POKE_DECAY_MS = 260 // time constant of the wobble dying out
 const POKE_LIFE_MS = 1400 // drop a poke once its wobble is invisible
 const MAX_POKES = 4
+// Where the cursor trail (cursorTrail.inline.ts) crosses the figure, the art draws that part
+// of the trail itself: glyphs within MORPH_RADIUS of the stroke scramble in the accent
+// colour, then settle back on their own glyph over MORPH_MS (the trail's fade time).
+const MORPH_MS = 650
+const MORPH_RADIUS = 10 // px, about half the trail's 18px cells, so the stroke keeps its width
 const WARM_BUDGET_MS = 6 // main-thread time per background pose-warming slot
 // Phones report a devicePixelRatio of 3, which makes the canvas 9× the pixels of its CSS
 // size. The glyphs are 5–8px halftone dots, so 2× is already sharp and cuts the fill
@@ -88,6 +93,14 @@ document.addEventListener("nav", () => {
   // 1 for each cell that got a glyph in the last drawn frame. Clicks only count on these,
   // so the gaps between characters and the empty canvas around the figure stay inert.
   let drawn = new Uint8Array(0)
+  // 1 for each cell inside the figure's outline in the last drawn frame, blank skin cells
+  // included. The cursor trail asks this (window.splashInkAt) to know where to hand off.
+  let figure = new Uint8Array(0)
+  // When the cursor trail last passed over each cell (performance.now() ms).
+  let morphBorn = new Float64Array(0)
+  let lastMorph = -Infinity
+  let originX = 0 // canvas position on the page, to map client px onto the grid
+  let originY = 0
   // True while the intro is still decoding the figure (the accent-coloured scramble), so
   // taps can wait until it has settled. Recomputed from each drawn frame.
   let decoding = true
@@ -126,6 +139,8 @@ document.addEventListener("nav", () => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     width = rect.width
     height = rect.height
+    originX = rect.left
+    originY = rect.top
 
     // Small glyphs so the doodle reads as a halftone print rather than chunky text.
     fontSize = Math.max(5, Math.min(8, Math.min(width, height) / 95))
@@ -147,6 +162,8 @@ document.addEventListener("nav", () => {
     seeds = new Float32Array(cols * rows)
     reveal = new Float32Array(cols * rows)
     drawn = new Uint8Array(cols * rows)
+    figure = new Uint8Array(cols * rows)
+    morphBorn = new Float64Array(cols * rows).fill(-Infinity)
     bucketX = new Float32Array(cols * rows * 3)
     bucketY = new Float32Array(cols * rows * 3)
     bucketA = new Float32Array(cols * rows * 3)
@@ -310,12 +327,15 @@ document.addEventListener("nav", () => {
     const cells = cols * rows
     bucketN.fill(0)
     drawn.fill(0)
+    figure.fill(0)
     let unsettled = false
+    const morphing = now - lastMorph < MORPH_MS
 
     for (let i = 0; i < ink.length; i++) {
       const cover = ink[i] / 255
       const isInside = inside[i] === 1
       if (cover < 0.04 && !isInside) continue
+      figure[i] = 1
       const x = i % cols
       const y = Math.floor(i / cols)
 
@@ -369,6 +389,21 @@ document.addEventListener("nav", () => {
         opacity = Math.max(opacity, 0.7)
       }
 
+      // The cursor trail passing over: a flicker of scramble glyphs in the accent colour,
+      // like the intro decode, then the cell settles back on its own glyph as the blue fades.
+      if (morphing) {
+        const age = (now - morphBorn[i]) / MORPH_MS
+        if (age < 1) {
+          if (age < 0.45) {
+            glyph = SCRAMBLE[Math.floor((seeds[i] * 97 + now / 60) % SCRAMBLE.length)]
+          }
+          if (age < 0.8) {
+            color = 2
+            opacity = Math.max(opacity, 0.7 * (1 - age * age))
+          }
+        }
+      }
+
       if (elapsed < reveal[i]) {
         unsettled = true
         if (elapsed < reveal[i] - SCRAMBLE_MS) continue
@@ -413,7 +448,9 @@ document.addEventListener("nav", () => {
     // rAF timestamps jitter by a fraction of a millisecond, so a strict `< FRAME_MS` check
     // drops frames that arrive at 33.2ms: 60Hz screens stutter between 30 and 20fps, and
     // 30Hz ones (iOS Low Power Mode) fall toward 15fps. Allow a fifth of a frame of slack.
-    const budget = pokes.length > 0 || spin > ACTIVE_SPIN ? ACTIVE_FRAME_MS : FRAME_MS
+    // The cursor trail redraws at the display rate, so match it while it crosses the art.
+    const active = pokes.length > 0 || spin > ACTIVE_SPIN || now - lastMorph < MORPH_MS
+    const budget = active ? ACTIVE_FRAME_MS : FRAME_MS
     if (now - lastFrame < budget * 0.8) return
     lastFrame = now
     draw(now)
@@ -447,6 +484,40 @@ document.addEventListener("nav", () => {
     const onGlyph =
       col >= 0 && col < cols && row >= 0 && row < rows && drawn[row * cols + col] === 1
     return { x, y, onGlyph }
+  }
+
+  // Marks every cell within MORPH_RADIUS of a trail segment, stepping along it so a fast
+  // flick still leaves an unbroken stroke. Only cells, not whole frames, so it's cheap.
+  const onTrailMove = (event: CustomEvent<TrailMove>) => {
+    if (cols === 0 || decoding) return
+    const { fromX, fromY, x, y } = event.detail
+    const now = performance.now()
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - fromX, y - fromY) / (MORPH_RADIUS / 2)))
+    const rx = Math.ceil(MORPH_RADIUS / cellW)
+    const ry = Math.ceil(MORPH_RADIUS / cellH)
+    for (let s = 1; s <= steps; s++) {
+      const px = fromX + ((x - fromX) * s) / steps - originX
+      const py = fromY + ((y - fromY) * s) / steps - originY
+      const col = Math.floor(px / cellW)
+      const row = Math.floor(py / cellH)
+      for (let r = Math.max(0, row - ry); r <= Math.min(rows - 1, row + ry); r++) {
+        for (let c = Math.max(0, col - rx); c <= Math.min(cols - 1, col + rx); c++) {
+          const dx = (c + 0.5) * cellW - px
+          const dy = (r + 0.5) * cellH - py
+          if (dx * dx + dy * dy <= MORPH_RADIUS * MORPH_RADIUS) morphBorn[r * cols + c] = now
+        }
+      }
+    }
+    lastMorph = now
+  }
+
+  // Whether the figure covers a point on the page, for the cursor trail's hand-off.
+  // During the intro the art ignores the trail, so the trail draws over it as usual.
+  const inkAt = (x: number, y: number) => {
+    if (decoding) return false
+    const col = Math.floor((x - originX) / cellW)
+    const row = Math.floor((y - originY) / cellH)
+    return col >= 0 && col < cols && row >= 0 && row < rows && figure[row * cols + col] === 1
   }
 
   // Reacts on pointerdown, not click: on phones `click` only fires once the finger lifts,
@@ -499,6 +570,8 @@ document.addEventListener("nav", () => {
   reduceMotion.addEventListener("change", run)
   canvas.addEventListener("pointerdown", onPointerDown)
   canvas.addEventListener("pointermove", onPointerMove)
+  document.addEventListener("trailmove", onTrailMove)
+  window.splashInkAt = inkAt
 
   const clock = splash.querySelector<HTMLElement>("[data-splash-clock]")
   const tokyoTime = new Intl.DateTimeFormat("en-GB", {
@@ -533,6 +606,8 @@ document.addEventListener("nav", () => {
     reduceMotion.removeEventListener("change", run)
     canvas.removeEventListener("pointerdown", onPointerDown)
     canvas.removeEventListener("pointermove", onPointerMove)
+    document.removeEventListener("trailmove", onTrailMove)
+    if (window.splashInkAt === inkAt) delete window.splashInkAt
     splash.removeEventListener("touchend", onTouchEnd)
   })
 })

@@ -10,6 +10,7 @@ interface CustomEventMap {
   themechange: CustomEvent<{ theme: "light" | "dark" }>
   readermodechange: CustomEvent<{ mode: "on" | "off" }>
   splashpoke: CustomEvent<SplashPoke>
+  trailmove: CustomEvent<TrailMove>
 }
 
 // A click on the home page ASCII art (homeSplash.inline.ts), relayed so the cursor trail
@@ -22,6 +23,15 @@ interface SplashPoke {
   hz: number
   decayMs: number
   lifeMs: number
+}
+
+// One segment of the cursor trail (cursorTrail.inline.ts), in client px, relayed so the
+// ASCII art (homeSplash.inline.ts) can scramble its glyphs along it.
+interface TrailMove {
+  fromX: number
+  fromY: number
+  x: number
+  y: number
 }
 
 type ContentIndex = Record<FullSlug, ContentDetails>
