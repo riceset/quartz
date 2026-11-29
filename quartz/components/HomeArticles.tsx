@@ -149,6 +149,9 @@ const ChestBox = ({ part }: { part: "body" | "lid" }) => (
         {["front", "back", "left", "right", "floor"].map((face) => (
           <span class={`chest-face chest-inner chest-inner-${face}`} />
         ))}
+        {["front", "back", "left", "right"].map((side) => (
+          <span class={`chest-face chest-rim chest-rim-${side}`} />
+        ))}
         <span class="chest-glow" />
       </>
     ) : (
@@ -204,13 +207,18 @@ const ArchiveChest = ({
           return (
             <li class="archive-item" style={`--slip-tilt: ${tilt}deg`}>
               <a class="archive-slip" href={hrefFor(page)}>
-                <span class="archive-slip-meta">
-                  {date && (
-                    <time datetime={date.toISOString()}>{archiveSlipDateFormat.format(date)}</time>
-                  )}
-                  {tag && <span class="archive-slip-tag">{tag}</span>}
+                {/* The link stays still so hovering its edge is stable; only the card inside tilts and lifts. */}
+                <span class="archive-slip-card">
+                  <span class="archive-slip-meta">
+                    {date && (
+                      <time datetime={date.toISOString()}>
+                        {archiveSlipDateFormat.format(date)}
+                      </time>
+                    )}
+                    {tag && <span class="archive-slip-tag">{tag}</span>}
+                  </span>
+                  <span class="archive-slip-title">{title}</span>
                 </span>
-                <span class="archive-slip-title">{title}</span>
               </a>
             </li>
           )
