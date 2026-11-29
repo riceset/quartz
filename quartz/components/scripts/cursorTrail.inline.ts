@@ -6,7 +6,7 @@
 //
 // Mouse only: touch screens have no hover, so the trail is never set up on them.
 
-const TRAIL_CELL = 18 // grid cell size, in CSS px
+const TRAIL_CELL = 10 // grid cell size, in CSS px; glyphs are 80% of it (8px, the art's desktop size)
 const TRAIL_FADE_MS = 650 // how long a lit cell takes to disappear
 const TRAIL_RAMP = "$@%*+=xo~·" // heaviest (just lit) to lightest (almost gone)
 const TRAIL_MAX_DPR = 2
