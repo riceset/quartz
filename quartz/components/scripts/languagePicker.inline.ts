@@ -1,10 +1,11 @@
 // Apply the saved preference before paint, but never replace it on English-only pages.
-const siteLangs = ["en", "ja", "zh", "pt"]
+const siteLangs = ["en", "ja", "zh", "pt", "es"]
 const languageTags: Record<string, string> = {
   en: "en",
   ja: "ja",
   zh: "zh-Hant",
   pt: "pt-BR",
+  es: "es",
 }
 const preferredLang = () => {
   const stored = localStorage.getItem("lang")
@@ -91,7 +92,7 @@ const whenIdle = (fn: () => void) =>
 
 document.addEventListener("nav", () => {
   // Always derive the active language from the saved preference, not the previous page:
-  // returning to Home/About restores Japanese, Chinese or Portuguese automatically.
+  // returning to Home/About restores the saved translation automatically.
   applyLang(preferredLang())
   whenIdle(warmTranslationFonts)
 
