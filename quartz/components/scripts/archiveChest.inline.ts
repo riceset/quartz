@@ -56,6 +56,26 @@ document.addEventListener("nav", () => {
     running = []
   }
 
+  // Masonry (see .archive-list[data-masonry] in archiveChest.scss): each slip spans one 1px
+  // grid row per pixel of its height plus the gap, so it packs under the shorter column. The
+  // slips stay in date order in the DOM, so Tab and screen readers still read them in order.
+  // Only measurable while the list is shown; open() and the restore below call it right after
+  // un-hiding, before the slips' flight paths are measured.
+  const layout = () => {
+    if (list.hidden) return
+    const gap = parseFloat(getComputedStyle(list).columnGap) || 0
+    list.setAttribute("data-masonry", "")
+    for (const item of items()) {
+      const slip = item.firstElementChild as HTMLElement | null
+      if (slip) item.style.gridRowEnd = `span ${Math.ceil(slip.offsetHeight + gap)}`
+    }
+  }
+  // A slip changes height when the window resizes or the title font finishes loading.
+  const resizes = new ResizeObserver(layout)
+  for (const item of items()) {
+    if (item.firstElementChild) resizes.observe(item.firstElementChild)
+  }
+
   // The point just above the open chest that every slip leaves from and returns to.
   const mouth = () => {
     const box = chest.getBoundingClientRect()
@@ -136,6 +156,7 @@ document.addEventListener("nav", () => {
     const root = document.documentElement
     root.style.overflowAnchor = "none"
     list.hidden = false
+    layout()
     save({ open: true })
     revealArchive()
     requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"))
@@ -247,6 +268,7 @@ document.addEventListener("nav", () => {
     chest.setAttribute("data-instant", "")
     button.setAttribute("aria-expanded", "true")
     list.hidden = false
+    layout()
     if (returning && typeof saved.y === "number") {
       window.scrollTo({ top: saved.y, behavior: "instant" })
     }
@@ -265,6 +287,7 @@ document.addEventListener("nav", () => {
   chest.addEventListener("animationend", onAnimationEnd)
 
   window.addCleanup(() => {
+    resizes.disconnect()
     stopRunning()
     stopScroll()
     window.clearTimeout(thudTimer)

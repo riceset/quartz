@@ -433,12 +433,23 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
 .archive-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
+  // Each slip is as tall as its own title, not its row-mate's: a one-line title next to a
+  // two-line one stays short instead of stretching to match.
+  align-items: start;
+  gap: 1.25rem;
   margin: 1.75rem 0 0;
   padding: 0;
   list-style: none;
   &[hidden] {
     display: none;
+  }
+  // Masonry: once archiveChest.inline.ts has measured the slips, the rows shrink to 1px and
+  // each slip spans as many rows as its own height (plus the gap). Every slip then drops into
+  // whichever column is shorter, so a one-line title never waits beside a two-line one.
+  // Without the script the plain grid above still works, just with uneven gaps.
+  &[data-masonry] {
+    grid-auto-rows: 1px;
+    row-gap: 0;
   }
 }
 .archive-item {
@@ -454,7 +465,6 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
 // flickering between hovered and not.
 .archive-slip {
   display: block;
-  height: 100%;
   font-weight: inherit;
   border-radius: 8px;
   -webkit-tap-highlight-color: transparent;
@@ -477,7 +487,6 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   flex-direction: column;
   gap: 0.45rem;
   box-sizing: border-box;
-  height: 100%;
   padding: 1rem 1.15rem 1.1rem;
   background: var(--card-bg);
   border: 1px solid var(--lightgray);
