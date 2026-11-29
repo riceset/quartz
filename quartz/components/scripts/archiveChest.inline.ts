@@ -8,8 +8,39 @@
 const LID_DELAY = 220 // let the lid start swinging before the first slip leaves
 const STAGGER = 55
 const RISE = 70 // how high a slip arcs above the straight line on its way out
+const SCROLL_MS = 850
+
+// The scroll on open uses the same curve as the list collapsing on close.
+const EASE = "cubic-bezier(.45,0,.4,1)"
+
+// The chest remembers being open for the rest of the tab's session, so reading an archived
+// article and coming back finds it still open. sessionStorage can throw (private mode,
+// blocked storage), in which case the chest simply starts closed.
+const STORAGE_KEY = "archive-chest"
+type Saved = { open: boolean; y?: number }
+const load = (): Saved => {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "") as Saved
+  } catch {
+    return { open: false }
+  }
+}
+const save = (state: Saved) => {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {}
+}
+
+// Back/forward arrive as popstate before Quartz swaps the page in; only then is the saved
+// scroll position put back (a fresh visit from a link should start at the top as usual).
+let cameBack = false
+window.addEventListener("popstate", () => {
+  cameBack = true
+})
 
 document.addEventListener("nav", () => {
+  const returning = cameBack
+  cameBack = false
   const button = document.querySelector<HTMLButtonElement>("[data-archive-chest]")
   const list = document.querySelector<HTMLOListElement>("[data-archive-list]")
   const chest = button?.querySelector<HTMLElement>("[data-chest]")
@@ -43,15 +74,75 @@ document.addEventListener("nav", () => {
     }
   }
 
+  // Bring the opened chest and its slips into view: scroll down until the Archive heading
+  // reaches the top (minus its scroll-margin), but never scroll up.
+  //
+  // The page jumps to the final position at once, and the content column and footer are
+  // shifted back down by the same distance so nothing visibly moves; that shift is then
+  // animated away. It looks like a smooth scroll, but runs as a Web Animation on the
+  // browser's compositor thread, so it stays smooth while the main thread is busy starting
+  // the lid and slip animations (a frame-by-frame scrollTo stalled there and then jumped).
+  // The sticky rail/toolbar sits outside these elements and stays put.
+  const section = button.closest<HTMLElement>("[data-archive]")
+  let glide: Animation[] = []
+  const stopScroll = () => {
+    glide.forEach((animation) => animation.cancel())
+    glide = []
+  }
+  const revealArchive = () => {
+    stopScroll()
+    if (!section) return
+    const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+    const from = window.scrollY
+    const to = section.getBoundingClientRect().top + from - margin
+    if (to <= from) return
+    // "instant" overrides the page-wide `scroll-behavior: smooth`.
+    window.scrollTo({ top: to, behavior: "instant" })
+    const distance = window.scrollY - from // the browser may clamp at the page end
+    if (reduceMotion.matches || distance <= 0) return
+    const movers = document.querySelectorAll<HTMLElement>(
+      "#quartz-body > .center, #quartz-body > footer",
+    )
+    glide = Array.from(movers, (element) =>
+      element.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
+        duration: SCROLL_MS,
+        easing: EASE,
+      }),
+    )
+  }
+
+  // On close, shrink the list's own box so the content below slides up instead of jumping.
+  // The slips keep their full layout throughout (the list doesn't clip), so their flight
+  // paths stay correct while the box changes size. Opening doesn't grow it the same way:
+  // the page has to be full height at once for revealArchive() to scroll far enough.
+  const collapse = (options: KeyframeAnimationOptions) =>
+    list.animate(
+      [
+        { height: `${list.offsetHeight}px`, marginTop: getComputedStyle(list).marginTop },
+        { height: "0px", marginTop: "0px" },
+      ],
+      options,
+    )
+
   const open = () => {
     stopRunning()
     window.clearTimeout(thudTimer)
     chest.removeAttribute("data-thud")
     button.setAttribute("aria-expanded", "true")
+    // Showing the list pushes everything below it down. If the browser's scroll anchor is the
+    // footer (it is after a close leaves the page scrolled to the bottom), scroll anchoring
+    // would jump the page down to keep the footer in place, before revealArchive() can glide.
+    // Turn anchoring off for this layout change and back on next frame.
+    const root = document.documentElement
+    root.style.overflowAnchor = "none"
     list.hidden = false
+    save({ open: true })
+    revealArchive()
+    requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"))
     if (reduceMotion.matches) return
 
-    running = items().map((item, i) => {
+    const slips = items()
+    running = slips.map((item, i) => {
       const { chest: start, arc } = path(item, i)
       return item.animate(
         [
@@ -74,6 +165,7 @@ document.addEventListener("nav", () => {
   const shut = () => {
     button.setAttribute("aria-expanded", "false")
     list.hidden = true
+    save({ open: false })
     if (reduceMotion.matches) return
     // Settle the chest once the lid lands.
     thudTimer = window.setTimeout(() => {
@@ -83,6 +175,7 @@ document.addEventListener("nav", () => {
 
   const close = () => {
     stopRunning()
+    stopScroll()
     if (reduceMotion.matches) return shut()
 
     const slips = items()
@@ -105,6 +198,14 @@ document.addEventListener("nav", () => {
         },
       )
     })
+    running.push(
+      collapse({
+        duration: 460 + (slips.length - 1) * 28,
+        delay: 80,
+        easing: EASE,
+        fill: "forwards",
+      }),
+    )
     const batch = running
     Promise.all(batch.map((animation) => animation.finished))
       .then(() => {
@@ -140,15 +241,35 @@ document.addEventListener("nav", () => {
     chest.style.removeProperty("--chest-rx")
   }
 
+  // Restore a chest left open: show it already open, skipping the lid swing and the flight.
+  const saved = load()
+  if (saved.open) {
+    chest.setAttribute("data-instant", "")
+    button.setAttribute("aria-expanded", "true")
+    list.hidden = false
+    if (returning && typeof saved.y === "number") {
+      window.scrollTo({ top: saved.y, behavior: "instant" })
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => chest.removeAttribute("data-instant")))
+  }
+
+  // Leaving the page with the chest open: remember where we were for the way back.
+  const onPrenav = () => {
+    if (button.getAttribute("aria-expanded") === "true") save({ open: true, y: window.scrollY })
+  }
+
   button.addEventListener("click", toggle)
+  document.addEventListener("prenav", onPrenav)
   button.addEventListener("pointermove", onPointerMove)
   button.addEventListener("pointerleave", onPointerLeave)
   chest.addEventListener("animationend", onAnimationEnd)
 
   window.addCleanup(() => {
     stopRunning()
+    stopScroll()
     window.clearTimeout(thudTimer)
     button.removeEventListener("click", toggle)
+    document.removeEventListener("prenav", onPrenav)
     button.removeEventListener("pointermove", onPointerMove)
     button.removeEventListener("pointerleave", onPointerLeave)
     chest.removeEventListener("animationend", onAnimationEnd)
