@@ -41,8 +41,8 @@ const ongoingSince = (start: Record<SiteLang, string>): Localized => ({
   en: `${start.en} – Present`,
   ja: `${start.ja}〜現在`,
   zh: `${start.zh}至今`,
-  pt: `${start.pt} – atual`,
-  es: `${start.es} – actualidad`,
+  pt: `${start.pt} – Atual`,
+  es: `${start.es} – Actualidad`,
 })
 
 const tokyo: Localized = { en: "Tokyo", ja: "東京", zh: "東京", pt: "Tóquio", es: "Tokio" }
@@ -58,8 +58,8 @@ const studentOrganization: Localized = {
   en: "Student Organization",
   ja: "学生団体",
   zh: "學生社團",
-  pt: "Organização estudantil",
-  es: "Organización estudiantil",
+  pt: "Organização Estudantil",
+  es: "Organización Estudiantil",
 }
 const appDevEngineer: Localized = {
   en: "Application Development Engineer",
@@ -75,15 +75,15 @@ const experience: Entry[] = [
       en: "May 2026",
       ja: "2026年5月",
       zh: "2026 年 5 月",
-      pt: "mai 2026",
-      es: "may 2026",
+      pt: "Mai 2026",
+      es: "May 2026",
     }),
     title: {
       en: "Full-Stack Software Engineer",
       ja: "フルスタックエンジニア",
       zh: "全端軟體工程師",
-      pt: "Engenheiro de software full-stack",
-      es: "Ingeniero de software full-stack",
+      pt: "Engenheiro de Software Full-Stack",
+      es: "Ingeniero de Software Full-Stack",
     },
     org: "BaseMe",
     detail: {
@@ -107,8 +107,8 @@ const experience: Entry[] = [
       en: "Aug – Sep 2026",
       ja: "2026年8月〜9月",
       zh: "2026 年 8 月至 9 月",
-      pt: "ago – set 2026",
-      es: "ago – sep 2026",
+      pt: "Ago – Set 2026",
+      es: "Ago – Sep 2026",
     },
     title: appDevEngineer,
     org: {
@@ -134,8 +134,8 @@ const experience: Entry[] = [
       en: "Aug – Sep 2026",
       ja: "2026年8月〜9月",
       zh: "2026 年 8 月至 9 月",
-      pt: "ago – set 2026",
-      es: "ago – sep 2026",
+      pt: "Ago – Set 2026",
+      es: "Ago – Sep 2026",
     },
     title: appDevEngineer,
     org: "Sansan",
@@ -155,8 +155,8 @@ const experience: Entry[] = [
       en: "Jan – Mar 2026",
       ja: "2026年1月〜3月",
       zh: "2026 年 1 月至 3 月",
-      pt: "jan – mar 2026",
-      es: "ene – mar 2026",
+      pt: "Jan – Mar 2026",
+      es: "Ene – Mar 2026",
     },
     title: appDevEngineer,
     org: "MIXI",
@@ -208,8 +208,8 @@ const awards: Entry[] = [
       en: "MEXT Undergraduate Scholarship",
       ja: "国費外国人留学生",
       zh: "MEXT 大學部獎學金",
-      pt: "Bolsa MEXT (graduação)",
-      es: "Beca MEXT para estudios universitarios",
+      pt: "Bolsa MEXT (Graduação)",
+      es: "Beca MEXT para Estudios Universitarios",
     },
     org: {
       en: "Ministry of Education of Japan",
@@ -246,8 +246,8 @@ const community: Entry[] = [
       en: "Nov 2026",
       ja: "2026年11月",
       zh: "2026 年 11 月",
-      pt: "nov 2026",
-      es: "nov 2026",
+      pt: "Nov 2026",
+      es: "Nov 2026",
     }),
     title: {
       en: "Core Team Member",
@@ -272,15 +272,15 @@ const community: Entry[] = [
       en: "Oct 2026",
       ja: "2026年10月",
       zh: "2026 年 10 月",
-      pt: "out 2026",
-      es: "oct 2026",
+      pt: "Out 2026",
+      es: "Oct 2026",
     }),
     title: {
       en: "Frontend Team Member",
       ja: "フロントエンドチームメンバー",
       zh: "前端團隊成員",
-      pt: "Integrante da equipe de front-end",
-      es: "Miembro del equipo de frontend",
+      pt: "Integrante da Equipe de Front-end",
+      es: "Miembro del Equipo de Frontend",
     },
     org: "GDGoC Waseda University",
     detail: studentOrganization,
@@ -298,8 +298,8 @@ const community: Entry[] = [
       en: "Oct 2026",
       ja: "2026年10月",
       zh: "2026 年 10 月",
-      pt: "out 2026",
-      es: "oct 2026",
+      pt: "Out 2026",
+      es: "Oct 2026",
     }),
     title: {
       en: "Case Department Member",
@@ -324,23 +324,23 @@ const community: Entry[] = [
       en: "Aug 2025 – Feb 2026",
       ja: "2025年8月〜2026年2月",
       zh: "2025 年 8 月至 2026 年 2 月",
-      pt: "ago 2025 – fev 2026",
-      es: "ago 2025 – feb 2026",
+      pt: "Ago 2025 – Fev 2026",
+      es: "Ago 2025 – Feb 2026",
     },
     title: {
       en: "Google Student Ambassador",
       ja: "Google 学生アンバサダー",
       zh: "谷歌學生大使",
-      pt: "Embaixador estudantil do Google",
-      es: "Embajador estudiantil de Google",
+      pt: "Embaixador Estudantil do Google",
+      es: "Embajador Estudiantil de Google",
     },
     org: "Google Japan",
     detail: {
       en: "Ambassador Program",
       ja: "アンバサダープログラム",
       zh: "大使計畫",
-      pt: "Programa de embaixadores",
-      es: "Programa de embajadores",
+      pt: "Programa de Embaixadores",
+      es: "Programa de Embajadores",
     },
     place: tokyo,
     description: {
@@ -377,7 +377,7 @@ const community: Entry[] = [
 
 const hackathons: Entry[] = [
   {
-    date: { en: "Jun 2026", ja: "2026年6月", zh: "2026 年 6 月", pt: "jun 2026", es: "jun 2026" },
+    date: { en: "Jun 2026", ja: "2026年6月", zh: "2026 年 6 月", pt: "Jun 2026", es: "Jun 2026" },
     title: "Build with OpenAI Hackathon",
     org: "OpenAI",
     detail: {
@@ -390,10 +390,10 @@ const hackathons: Entry[] = [
     place: tokyo,
   },
   {
-    date: { en: "Jun 2026", ja: "2026年6月", zh: "2026 年 6 月", pt: "jun 2026", es: "jun 2026" },
+    date: { en: "Jun 2026", ja: "2026年6月", zh: "2026 年 6 月", pt: "Jun 2026", es: "Jun 2026" },
     title: "SDGs to Startups Hackathon",
     org: "Tokyo AI",
-    detail: { en: "1st Place", ja: "優勝", zh: "第一名", pt: "1º lugar", es: "Primer lugar" },
+    detail: { en: "1st Place", ja: "優勝", zh: "第一名", pt: "1º Lugar", es: "Primer Lugar" },
     place: tokyo,
     links: [
       {
@@ -409,7 +409,7 @@ const hackathons: Entry[] = [
     ],
   },
   {
-    date: { en: "Apr 2026", ja: "2026年4月", zh: "2026 年 4 月", pt: "abr 2026", es: "abr 2026" },
+    date: { en: "Apr 2026", ja: "2026年4月", zh: "2026 年 4 月", pt: "Abr 2026", es: "Abr 2026" },
     title: "try! Swift Tokyo Hackathon",
     org: { en: "Mercari", ja: "メルカリ", zh: "Mercari", pt: "Mercari", es: "Mercari" },
     detail: { en: "Winner", ja: "受賞", zh: "得獎", pt: "Vencedor", es: "Ganador" },
@@ -428,10 +428,10 @@ const hackathons: Entry[] = [
     ],
   },
   {
-    date: { en: "Sep 2024", ja: "2024年9月", zh: "2024 年 9 月", pt: "set 2024", es: "sep 2024" },
+    date: { en: "Sep 2024", ja: "2024年9月", zh: "2024 年 9 月", pt: "Set 2024", es: "Sep 2024" },
     title: "24-Hour Hackathon by 42 Asia",
     org: "SUTD & 42 Asia",
-    detail: { en: "2nd Place", ja: "準優勝", zh: "第二名", pt: "2º lugar", es: "Segundo lugar" },
+    detail: { en: "2nd Place", ja: "準優勝", zh: "第二名", pt: "2º Lugar", es: "Segundo Lugar" },
     place: seoul,
     links: [
       {
@@ -450,7 +450,7 @@ const hackathons: Entry[] = [
 
 const talks: Entry[] = [
   {
-    date: { en: "Jul 2026", ja: "2026年7月", zh: "2026 年 7 月", pt: "jul 2026", es: "jul 2026" },
+    date: { en: "Jul 2026", ja: "2026年7月", zh: "2026 年 7 月", pt: "Jul 2026", es: "Jul 2026" },
     title: {
       en: "How to Win the Swift Student Challenge",
       ja: "How to Win the Swift Student Challenge",
@@ -492,13 +492,13 @@ const talks: Entry[] = [
     ],
   },
   {
-    date: { en: "Apr 2026", ja: "2026年4月", zh: "2026 年 4 月", pt: "abr 2026", es: "abr 2026" },
+    date: { en: "Apr 2026", ja: "2026年4月", zh: "2026 年 4 月", pt: "Abr 2026", es: "Abr 2026" },
     title: {
       en: "My MEXT Scholarship Experience",
       ja: "国費留学の体験談",
       zh: "我的 MEXT 留學經驗",
-      pt: "Minha experiência com a bolsa MEXT",
-      es: "Mi experiencia con la beca MEXT",
+      pt: "Minha Experiência com a Bolsa MEXT",
+      es: "Mi Experiencia con la Beca MEXT",
     },
     org: {
       en: "Ministry of Foreign Affairs of Japan",
@@ -529,7 +529,7 @@ const talks: Entry[] = [
     ],
   },
   {
-    date: { en: "Jan 2024", ja: "2024年1月", zh: "2024 年 1 月", pt: "jan 2024", es: "ene 2024" },
+    date: { en: "Jan 2024", ja: "2024年1月", zh: "2024 年 1 月", pt: "Jan 2024", es: "Ene 2024" },
     title: "The 42 Live Radio Show",
     org: "Innovation Academy",
     orgLang: "en",
@@ -543,13 +543,13 @@ const talks: Entry[] = [
     },
   },
   {
-    date: { en: "Apr 2023", ja: "2023年4月", zh: "2023 年 4 月", pt: "abr 2023", es: "abr 2023" },
+    date: { en: "Apr 2023", ja: "2023年4月", zh: "2023 年 4 月", pt: "Abr 2023", es: "Abr 2023" },
     title: {
       en: "Vim in Practice",
       ja: "実践Vim",
       zh: "Vim 實戰",
-      pt: "Vim na prática",
-      es: "Vim en la práctica",
+      pt: "Vim na Prática",
+      es: "Vim en la Práctica",
     },
     org: "Fora da Norma Podcast",
     place: { en: "São Paulo", ja: "サンパウロ", zh: "聖保羅", pt: "São Paulo", es: "São Paulo" },
@@ -744,8 +744,8 @@ const HomeProfile: QuartzComponent = ({ allFiles }: QuartzComponentProps) => {
           en: "Awards & Scholarships",
           ja: "受賞・奨学金",
           zh: "獎項",
-          pt: "Prêmios e bolsas",
-          es: "Premios y becas",
+          pt: "Prêmios e Bolsas",
+          es: "Premios y Becas",
         }}
       >
         <EntryList entries={awards} />
