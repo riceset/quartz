@@ -18,7 +18,7 @@ const options = [
   },
   {
     value: "es",
-    label: { en: "Spanish", ja: "スペイン語", zh: "西文", pt: "Espanhol", es: "Español" },
+    label: { en: "Spanish", ja: "西語", zh: "西文", pt: "Espanhol", es: "Español" },
     code: "ES",
   },
   {
