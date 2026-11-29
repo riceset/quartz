@@ -7,6 +7,9 @@ html:has(body[data-slug="index"]),
 body[data-slug="index"] {
   overflow: hidden;
   overscroll-behavior: none;
+  // Rapid taps on the splash (e.g. replaying the ASCII animation) would otherwise trigger
+  // double-tap-to-zoom on mobile. `manipulation` drops only that gesture; pinch-zoom still works.
+  touch-action: manipulation;
 }
 
 .splash {
