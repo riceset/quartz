@@ -20,6 +20,7 @@ const LOOP_MS = 6000 // one turn of the figure and two bobs
 const LOOP_FRAMES = 90 // distinct poses rasterized (and cached) per loop
 const INTRO_MS = 2600
 const SCRAMBLE_MS = 800 // how long each cell flickers before settling
+const DOUBLE_TAP_MS = 350 // taps closer than this count as a double-tap, which Safari zooms on
 const SPIN_BOOST = 7 // extra speed at the peak of a click: 1 + 7 = 8×, Ghostty's 30 → 240fps
 const SPIN_DECAY_MS = 450 // time constant of the ease back to normal speed
 const POKE_RADIUS = 9 // reach of a poke, in rows (a Gaussian falloff, not a hard edge)
@@ -457,6 +458,19 @@ document.addEventListener("nav", () => {
     canvas.style.cursor = clickable ? "pointer" : ""
   }
 
+  // `touch-action: manipulation` (homeSplash.scss) is not honoured by every iOS Safari, so
+  // also cancel the second tap of a quick double-tap; that is the gesture Safari zooms on.
+  // Only that tap's default action is dropped: pointerdown (the art's poke) still fires, and
+  // pinch-zoom ends with several touches, so it is left alone.
+  let lastTapEnd = 0
+  const onTouchEnd = (event: TouchEvent) => {
+    if (event.touches.length > 0 || event.changedTouches.length !== 1) return
+    const now = event.timeStamp
+    if (now - lastTapEnd < DOUBLE_TAP_MS) event.preventDefault()
+    lastTapEnd = now
+  }
+  splash.addEventListener("touchend", onTouchEnd, { passive: false })
+
   const resizeObserver = new ResizeObserver(onResize)
   resizeObserver.observe(canvas)
   document.addEventListener("themechange", onTheme)
@@ -498,5 +512,6 @@ document.addEventListener("nav", () => {
     reduceMotion.removeEventListener("change", run)
     canvas.removeEventListener("pointerdown", onPointerDown)
     canvas.removeEventListener("pointermove", onPointerMove)
+    splash.removeEventListener("touchend", onTouchEnd)
   })
 })
