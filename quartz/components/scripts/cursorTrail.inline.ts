@@ -4,9 +4,13 @@
 // in the theme's blue, which thins from `$` down to `·` as it fades, the same way the
 // edges of the ASCII figure do.
 //
+// Over the ASCII art the trail hands off to the art itself: it skips its own glyphs where
+// the figure has ink, and relays each stroke (`trailmove`) so homeSplash.inline.ts can
+// scramble the art's glyphs under it, the way the intro decodes the figure.
+//
 // Mouse only: touch screens have no hover, so the trail is never set up on them.
 
-const TRAIL_CELL = 10 // grid cell size, in CSS px; glyphs are 80% of it (8px, the art's desktop size)
+const TRAIL_CELL = 18 // grid cell size, in CSS px; glyphs are 80% of it
 const TRAIL_FADE_MS = 650 // how long a lit cell takes to disappear
 const TRAIL_RAMP = "$@%*+=xo~·" // heaviest (just lit) to lightest (almost gone)
 const TRAIL_MAX_DPR = 2
@@ -85,6 +89,9 @@ document.addEventListener("nav", () => {
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
     pokes = pokes.filter((p) => now - p.born < p.lifeMs)
+    // Set by homeSplash.inline.ts while the art is on screen. Checked every frame, not when
+    // a cell is lit, because the figure keeps turning and bobbing under the trail.
+    const inkAt = window.splashInkAt
     for (const [key, born] of lit) {
       const t = (now - born) / TRAIL_FADE_MS
       if (t >= 1) {
@@ -95,6 +102,8 @@ document.addEventListener("nav", () => {
       const x = (col + 0.5) * TRAIL_CELL
       const y = (row + 0.5) * TRAIL_CELL
       const [offX, offY] = pokes.length > 0 ? shove(x, y, now) : [0, 0]
+      // Over the figure the art draws this part of the trail in its own glyphs.
+      if (inkAt?.(x + offX, y + offY)) continue
       // Starts at the art's accent opacity, holds for a beat, then drops off.
       ctx.globalAlpha = TRAIL_PEAK_ALPHA * (1 - t * t)
       ctx.fillText(TRAIL_RAMP[Math.floor(t * TRAIL_RAMP.length)], x + offX, y + offY)
@@ -123,6 +132,8 @@ document.addEventListener("nav", () => {
       }
     }
     light(x, y, now)
+    const detail: TrailMove = { fromX: last?.x ?? x, fromY: last?.y ?? y, x, y }
+    document.dispatchEvent(new CustomEvent("trailmove", { detail }))
     last = { x, y }
     if (!frame) frame = requestAnimationFrame(draw)
   }
