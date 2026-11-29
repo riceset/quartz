@@ -65,8 +65,8 @@ const HomeAbout: QuartzComponent = () => (
               en: "I work mainly on iOS. Lately, I’ve been exploring on-device AI and the ways software can connect people across languages.",
               ja: "主にiOSアプリを開発しています。最近はオンデバイスAIや、言語の壁を越えて人と人をつなぐソフトウェアの可能性を探っています。",
               zh: "我主要做 iOS 開發。最近也在探索裝置端 AI，以及如何透過軟體，讓說不同語言的人更容易交流。",
-              pt: "Desenvolvo principalmente para iOS. Ultimamente, tenho explorado IA que roda no próprio aparelho e como o software pode aproximar pessoas que falam idiomas diferentes.",
-              es: "Desarrollo sobre todo para iOS. Últimamente estoy explorando la IA que se ejecuta en el propio dispositivo y cómo el software puede acercar a personas que hablan distintos idiomas.",
+              pt: "Desenvolvo principalmente para iOS. Ultimamente, tenho explorado on-device AI e como o software pode aproximar pessoas que falam idiomas diferentes.",
+              es: "Desarrollo sobre todo para iOS. Últimamente estoy explorando on-device AI y cómo el software puede acercar a personas que hablan distintos idiomas.",
             }}
           />
         </p>
