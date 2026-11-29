@@ -1,10 +1,16 @@
 // Site languages offered by the language picker. Article bodies stay in English; only the
 // site's own copy (splash, About, Articles) is translated.
-export const siteLangs = ["en", "ja", "zh", "pt"] as const
+export const siteLangs = ["en", "ja", "zh", "pt", "es"] as const
 export type SiteLang = (typeof siteLangs)[number]
 
 // BCP 47 tags, so each translation picks up the right CJK glyphs and fonts.
-export const langTags: Record<SiteLang, string> = { en: "en", ja: "ja", zh: "zh-Hant", pt: "pt-BR" }
+export const langTags: Record<SiteLang, string> = {
+  en: "en",
+  ja: "ja",
+  zh: "zh-Hant",
+  pt: "pt-BR",
+  es: "es",
+}
 
 export type Localized = string | Record<SiteLang, string>
 
@@ -29,3 +35,9 @@ export const T = ({ text }: { text: Localized }) =>
       ))}
     </>
   )
+
+// The browser tab title. <title> lives in <head>, so leave a hidden marker the picker's
+// script reads to swap document.title along with the copy.
+export const DocTitle = ({ text }: { text: Record<SiteLang, string> }) => (
+  <span hidden data-doc-title={JSON.stringify(text)}></span>
+)

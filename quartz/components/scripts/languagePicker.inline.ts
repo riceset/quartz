@@ -1,21 +1,29 @@
 // Apply the saved preference before paint, but never replace it on English-only pages.
-const siteLangs = ["en", "ja", "zh", "pt"]
+const siteLangs = ["en", "ja", "zh", "pt", "es"]
 const languageTags: Record<string, string> = {
   en: "en",
   ja: "ja",
   zh: "zh-Hant",
   pt: "pt-BR",
+  es: "es",
+}
+const pickerLabels: Record<string, string> = {
+  en: "Language",
+  ja: "言語",
+  zh: "語言",
+  pt: "Idioma",
+  es: "Idioma",
 }
 const preferredLang = () => {
   const stored = localStorage.getItem("lang")
   return stored && siteLangs.includes(stored) ? stored : "en"
 }
 
-// The only translated pages are Home and About. Use the URL before <body> has parsed
+// The only translated pages are Home, About and Articles. Use the URL before <body> has parsed
 // and the Quartz slug after SPA navigation (which doesn't reload the language script).
 const isEnglishOnlyPage = () => {
   const slug = document.body?.dataset.slug
-  if (slug) return !["index", "about"].includes(slug)
+  if (slug) return !["index", "about", "articles"].includes(slug)
   const path = window.location.pathname.replace(/\/+$/, "") || "/"
   return ![
     "/",
@@ -23,6 +31,8 @@ const isEnglishOnlyPage = () => {
     "/index.html",
     "/about",
     "/about/index.html",
+    "/articles",
+    "/articles/index.html",
   ].includes(path)
 }
 
@@ -44,9 +54,11 @@ const applyLang = (preference: string) => {
   for (const picker of document.querySelectorAll<HTMLElement>(".lang-picker")) {
     const trigger = picker.querySelector<HTMLButtonElement>(".lang-picker-trigger")
     if (!trigger) continue
-    const label = "Language / 言語 / 語言 / Idioma"
+    // Name the picker in the reader's chosen language, even on English-only pages.
+    const label = pickerLabels[preference] ?? pickerLabels.en
     trigger.setAttribute("aria-label", label)
     trigger.setAttribute("title", label)
+    picker.querySelector(".lang-picker-menu")?.setAttribute("aria-label", label)
   }
 
   // Attributes set with localizedAttrs (see components/localized.tsx).
@@ -54,6 +66,16 @@ const applyLang = (preference: string) => {
     const attrs: Record<string, Record<string, string>> = JSON.parse(el.dataset.l10n!)
     for (const [name, text] of Object.entries(attrs)) el.setAttribute(name, text[lang] ?? text.en)
   }
+
+  // The tab title (see DocTitle in components/localized.tsx).
+  const docTitle = document.querySelector<HTMLElement>("[data-doc-title]")
+  if (docTitle) {
+    const titles: Record<string, string> = JSON.parse(docTitle.dataset.docTitle!)
+    document.title = titles[lang] ?? titles.en
+  }
+
+  // Labels that also depend on other state (e.g. the theme toggle) listen for this.
+  document.dispatchEvent(new CustomEvent("langchange", { detail: {} }))
 }
 
 applyLang(preferredLang())
@@ -91,7 +113,7 @@ const whenIdle = (fn: () => void) =>
 
 document.addEventListener("nav", () => {
   // Always derive the active language from the saved preference, not the previous page:
-  // returning to Home/About restores Japanese, Chinese or Portuguese automatically.
+  // returning to Home/About restores the saved translation automatically.
   applyLang(preferredLang())
   whenIdle(warmTranslationFonts)
 

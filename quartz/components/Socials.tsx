@@ -1,10 +1,19 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { classNames } from "../util/lang"
 import { mailLink, socialLinks } from "./socialIcons"
+import { localizedAttrs } from "./localized"
 
 // The home splash reaches email through its Contact link; the rail has no nav, so it
 // leads with the mail icon.
 const links = [mailLink, ...socialLinks]
+// Brand names read the same everywhere; only the mail link needs translating.
+const emailLabel = {
+  en: "Email",
+  ja: "メール",
+  zh: "電子郵件",
+  pt: "E-mail",
+  es: "Correo electrónico",
+}
 
 const Socials: QuartzComponent = ({ displayClass }: QuartzComponentProps) => {
   return (
@@ -14,8 +23,9 @@ const Socials: QuartzComponent = ({ displayClass }: QuartzComponentProps) => {
         return (
           <a
             href={href}
-            aria-label={label}
-            title={label}
+            {...(href === mailLink.href
+              ? localizedAttrs({ "aria-label": emailLabel, title: emailLabel })
+              : { "aria-label": label, title: label })}
             class="rail-social-link"
             {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >

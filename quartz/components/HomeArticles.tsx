@@ -8,7 +8,7 @@ import { FilePath, resolveRelative } from "../util/path"
 import { unescapeHTML } from "../util/escape"
 import { getDate } from "./Date"
 import { byDateAndAlphabetical } from "./PageList"
-import { T, localizedAttrs } from "./localized"
+import { DocTitle, Localized, SiteLang, langTags, localizedAttrs, siteLangs, T } from "./localized"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { QuartzPluginData } from "../plugins/vfile"
 import { concatenateResources } from "../util/resources"
@@ -22,9 +22,83 @@ import archiveScript from "./scripts/archiveChest.inline"
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
 // Everything written before this article is packed away in the archive chest.
 const archiveCutoffSlug = "Swift-Student-Challenge-2025"
-const archiveSlipDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" })
-const archiveDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
-// Dates and summaries stay in English, just like the articles themselves.
+const articlesTitle: Record<SiteLang, string> = {
+  en: "Articles",
+  ja: "記事",
+  zh: "文章",
+  pt: "Artigos",
+  es: "Artículos",
+}
+// The index's own labels are translated; titles and summaries stay in English, like the
+// articles themselves, and a note says so.
+const dateFormats = (options: Intl.DateTimeFormatOptions) =>
+  Object.fromEntries(
+    siteLangs.map((lang) => [
+      lang,
+      new Intl.DateTimeFormat(lang === "en" ? "en-US" : langTags[lang], options),
+    ]),
+  ) as Record<SiteLang, Intl.DateTimeFormat>
+const localizedDate =
+  (formats: Record<SiteLang, Intl.DateTimeFormat>) =>
+  (date: Date): Localized =>
+    Object.fromEntries(siteLangs.map((lang) => [lang, formats[lang].format(date)])) as Record<
+      SiteLang,
+      string
+    >
+const archiveSlipFormat = localizedDate(dateFormats({ month: "short", year: "numeric" }))
+const archiveDayFormat = localizedDate(dateFormats({ month: "short", day: "numeric" }))
+// Intl's es style is "1 oct"; written Spanish reads more naturally as "1 de oct.".
+const esMonths = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+]
+const archiveDate = (date: Date): Localized => ({
+  ...(archiveDayFormat(date) as Record<SiteLang, string>),
+  es: `${date.getDate()} de ${esMonths[date.getMonth()]}${date.getMonth() === 4 ? "" : "."}`,
+})
+
+// Same Spanish abbreviations as above; Intl writes "sept".
+const archiveSlipDate = (date: Date): Localized => ({
+  ...(archiveSlipFormat(date) as Record<SiteLang, string>),
+  es: `${esMonths[date.getMonth()]} ${date.getFullYear()}`,
+})
+
+const tagLabels: Record<string, Localized> = {
+  algorithms: {
+    en: "algorithms",
+    ja: "アルゴリズム",
+    zh: "演算法",
+    pt: "algoritmos",
+    es: "algoritmos",
+  },
+  "bit-manipulation": {
+    en: "bit-manipulation",
+    ja: "ビット演算",
+    zh: "位元運算",
+    pt: "manipulação de bits",
+    es: "manipulación de bits",
+  },
+  internship: { en: "internship", ja: "インターン", zh: "實習", pt: "estágio", es: "pasantía" },
+}
+const Tag = ({ tag }: { tag: string }) => <T text={tagLabels[tag] ?? tag} />
+
+const undated: Localized = {
+  en: "Undated",
+  ja: "日付なし",
+  zh: "未標日期",
+  pt: "Sem data",
+  es: "Sin fecha",
+}
 // Section pages reached from the home splash; they host components, not writing.
 const sectionSlugs = new Set(["index", "about", "articles"])
 const summaryProcessor = unified()
@@ -172,7 +246,7 @@ const ArchiveChest = ({
   return (
     <section class="article-archive" data-archive>
       <h2 class="article-year-heading">
-        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
+        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo", es: "Archivo" }} />
       </h2>
       <div class="archive-head">
         <button
@@ -187,6 +261,7 @@ const ArchiveChest = ({
               ja: "アーカイブの宝箱",
               zh: "封存寶箱",
               pt: "Baú do arquivo",
+              es: "Cofre del archivo",
             },
           })}
         >
@@ -212,10 +287,14 @@ const ArchiveChest = ({
                   <span class="archive-slip-meta">
                     {date && (
                       <time datetime={date.toISOString()}>
-                        {archiveSlipDateFormat.format(date)}
+                        <T text={archiveSlipDate(date)} />
                       </time>
                     )}
-                    {tag && <span class="archive-slip-tag">{tag}</span>}
+                    {tag && (
+                      <span class="archive-slip-tag">
+                        <Tag tag={tag} />
+                      </span>
+                    )}
                   </span>
                   <span class="archive-slip-title">{title}</span>
                 </span>
@@ -248,7 +327,7 @@ export default (() => {
     const currentArticles = otherArticles.filter((page) => !isArchived(page))
     const articlesByYear = new Map<string, typeof currentArticles>()
     for (const page of currentArticles) {
-      const year = getDate(cfg, page)?.getFullYear().toString() ?? "Undated"
+      const year = getDate(cfg, page)?.getFullYear().toString() ?? ""
       const group = articlesByYear.get(year)
       if (group) group.push(page)
       else articlesByYear.set(year, [page])
@@ -264,8 +343,9 @@ export default (() => {
       <section class="home-articles" data-nosnippet="true">
         <header class="home-articles-header">
           <h1 class="home-articles-title">
-            <T text={{ en: "Articles", ja: "記事", zh: "文章", pt: "Artigos" }} />
+            <T text={articlesTitle} />
           </h1>
+          <DocTitle text={articlesTitle} />
           <button type="button" class="article-graph global-graph-icon">
             <svg
               class="article-graph-preview"
@@ -296,6 +376,17 @@ export default (() => {
             </svg>
           </button>
         </header>
+        <p class="home-articles-note">
+          <T
+            text={{
+              en: "",
+              ja: "記事は英語で書かれています",
+              zh: "文章以英文撰寫",
+              pt: "Artigos em inglês",
+              es: "Artículos en inglés",
+            }}
+          />
+        </p>
 
         {featuredArticle && (
           <article class="article-featured">
@@ -306,7 +397,17 @@ export default (() => {
             )}
             <div class="article-featured-copy">
               <p class="article-featured-meta">
-                <span>Featured</span>
+                <span>
+                  <T
+                    text={{
+                      en: "Featured",
+                      ja: "注目",
+                      zh: "精選",
+                      pt: "Destaque",
+                      es: "Destacado",
+                    }}
+                  />
+                </span>
                 <span aria-hidden="true" class="article-featured-divider">
                   ·
                 </span>
@@ -324,7 +425,7 @@ export default (() => {
         )}
         {Array.from(articlesByYear, ([year, articles]) => (
           <section class="article-year" key={year}>
-            <h2 class="article-year-heading">{year}</h2>
+            <h2 class="article-year-heading">{year ? year : <T text={undated} />}</h2>
             <ol class="article-index">
               {articles.map((page) => {
                 const title = page.frontmatter?.title ?? "Untitled"
@@ -338,10 +439,14 @@ export default (() => {
                       <p class="article-entry-meta">
                         {date && (
                           <time datetime={date.toISOString()}>
-                            {archiveDateFormat.format(date)}
+                            <T text={archiveDate(date)} />
                           </time>
                         )}
-                        {tag && <span class="article-entry-tag">{tag}</span>}
+                        {tag && (
+                          <span class="article-entry-tag">
+                            <Tag tag={tag} />
+                          </span>
+                        )}
                       </p>
                       <div class="article-entry-body">
                         <h3 class="article-entry-title">
