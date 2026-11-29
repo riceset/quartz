@@ -9,8 +9,6 @@ import { resolveRelative, FullSlug } from "../util/path"
 import style from "./styles/homeSplash.scss"
 // @ts-ignore
 import script from "./scripts/homeSplash.inline"
-// @ts-ignore
-import trailScript from "./scripts/cursorTrail.inline"
 
 const SplashDarkmode = DarkmodeConstructor()
 const SplashLanguagePicker = LanguagePickerConstructor()
@@ -109,9 +107,6 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
           })}
         </div>
       </div>
-
-      {/* Cursor trail overlay (scripts/cursorTrail.inline.ts); mouse only. */}
-      <canvas class="splash-trail" aria-hidden="true" data-cursor-trail />
     </section>
   )
 }
@@ -120,6 +115,6 @@ HomeSplash.beforeDOMLoaded = concatenateResources(
   SplashDarkmode.beforeDOMLoaded,
   SplashLanguagePicker.beforeDOMLoaded,
 )
-HomeSplash.afterDOMLoaded = concatenateResources(script, trailScript)
+HomeSplash.afterDOMLoaded = script
 HomeSplash.css = concatenateResources(style, SplashDarkmode.css, SplashLanguagePicker.css)
 export default (() => HomeSplash) satisfies QuartzComponentConstructor
