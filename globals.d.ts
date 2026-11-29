@@ -13,8 +13,5 @@ export declare global {
   interface Window {
     spaNavigate(url: URL, isBack: boolean = false)
     addCleanup(fn: (...args: any[]) => void)
-    // Set by the home page ASCII art (homeSplash.inline.ts): whether the figure covers a
-    // point, in client px. The cursor trail skips its own glyphs there.
-    splashInkAt?: (x: number, y: number) => boolean
   }
 }
