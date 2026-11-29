@@ -150,10 +150,10 @@ body[data-slug="index"] {
   --splash-name-size: clamp(2.5rem, 1.5rem + 1.25vw, 2.875rem);
 
   // Phones: the name stacks above the socials, so size it from the screen width.
-  // "Thiago Komeno" is 5.08em wide, so 10.5vw fills a bit over half the screen
-  // (≈208px on a 390px iPhone), capped at 44px on large phones and small tablets.
+  // "Thiago Komeno" is 5.08em wide, so 9.75vw fills about half the screen
+  // (38px type, ≈193px wide on a 390px iPhone), capped at 40px on large phones.
   @media all and ($splash-mobile) {
-    --splash-name-size: clamp(2.25rem, 10.5vw, 2.75rem);
+    --splash-name-size: clamp(2.125rem, 9.75vw, 2.5rem);
   }
 }
 
