@@ -479,19 +479,21 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
     outline-offset: 3px;
   }
 }
-// Plain cards in the site's own colours: near-white on the light theme, near-black on the
-// dark one, each slightly tilted so the pile looks hand-placed.
+// Plain cards in the site's own colours, each slightly tilted so the pile looks hand-placed.
+// Both themes set the card a step away from the page: a light grey on the near-white light
+// theme, near-black on the dark one. (A white card on the light page barely shows.)
 .archive-slip-card {
-  --card-bg: color-mix(in srgb, var(--light) 35%, white);
+  --card-bg: color-mix(in srgb, var(--lightgray) 55%, var(--light));
+  --card-border: color-mix(in srgb, var(--gray) 40%, var(--lightgray));
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
   box-sizing: border-box;
   padding: 1rem 1.15rem 1.1rem;
   background: var(--card-bg);
-  border: 1px solid var(--lightgray);
+  border: 1px solid var(--card-border);
   border-radius: 8px;
-  box-shadow: 0 3px 8px -6px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.22);
   transform: rotate(var(--slip-tilt, 0deg));
   transition:
     transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1),
@@ -499,12 +501,16 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
 }
 :root[saved-theme="dark"] .archive-slip-card {
   --card-bg: color-mix(in srgb, var(--light) 45%, black);
+  --card-border: var(--lightgray);
   box-shadow: 0 3px 8px -6px rgba(0, 0, 0, 0.5);
+}
+:root[saved-theme="dark"] .archive-slip-tag {
+  color: var(--gray);
 }
 @media (hover: hover) {
   .archive-slip:hover .archive-slip-card {
     transform: rotate(0deg) translateY(-2px);
-    box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.26);
   }
   :root[saved-theme="dark"] .archive-slip:hover .archive-slip-card {
     box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
@@ -526,7 +532,8 @@ $t: 7px; // wall thickness, the gap between the outer and inner faces
   }
 }
 .archive-slip-tag {
-  color: var(--gray);
+  // On the light theme's grey card, plain --gray is too faint to read.
+  color: color-mix(in srgb, var(--gray) 55%, var(--darkgray));
   &::before {
     content: "·";
     margin-right: 0.45rem;
