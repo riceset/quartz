@@ -45,7 +45,7 @@ const localizedDate =
       SiteLang,
       string
     >
-const archiveSlipDate = localizedDate(dateFormats({ month: "short", year: "numeric" }))
+const archiveSlipFormat = localizedDate(dateFormats({ month: "short", year: "numeric" }))
 const archiveDayFormat = localizedDate(dateFormats({ month: "short", day: "numeric" }))
 // Intl's es style is "1 oct"; written Spanish reads more naturally as "1 de oct.".
 const esMonths = [
@@ -65,6 +65,12 @@ const esMonths = [
 const archiveDate = (date: Date): Localized => ({
   ...(archiveDayFormat(date) as Record<SiteLang, string>),
   es: `${date.getDate()} de ${esMonths[date.getMonth()]}${date.getMonth() === 4 ? "" : "."}`,
+})
+
+// Same Spanish abbreviations as above; Intl writes "sept".
+const archiveSlipDate = (date: Date): Localized => ({
+  ...(archiveSlipFormat(date) as Record<SiteLang, string>),
+  es: `${esMonths[date.getMonth()]} ${date.getFullYear()}`,
 })
 
 const tagLabels: Record<string, Localized> = {
