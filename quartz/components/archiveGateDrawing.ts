@@ -22,6 +22,8 @@ export const MOUTH: P = [60, 58]
 
 const GROUND = 88
 const DOOR = { x0: 43, x1: 77, y0: 29.5, y1: 86 }
+// Where the door's round arch springs from its straight sides (half its width below the top).
+const SPRING = DOOR.y0 + (DOOR.x1 - DOOR.x0) / 2
 
 const f = (n: number) => (Math.round(n * 100) / 100).toString()
 const pts = (ps: P[]) => ps.map(([x, y]) => `${f(x)} ${f(y)}`).join(" ")
@@ -37,84 +39,77 @@ const ellipse = (cx: number, cy: number, rx: number, ry: number) =>
   `M${f(cx - rx)} ${f(cy)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`
 const circle = (cx: number, cy: number, r: number) => ellipse(cx, cy, r, r)
 
+// Three line weights: "bold" for the main silhouettes (the doorway), regular for structure,
+// and "fine" for detail (wood grain, leaf veins and stalks, bricks). See archiveGate.scss.
+type Weight = "bold" | "" | "fine"
+const weight = (w: Weight) => (w ? ` gate-${w}` : "")
 // A shape: filled (with the page colour unless `cls` says otherwise) and outlined.
-const shape = (d: string, cls = "gate-fill") => `<path class="${cls} gate-line" d="${d}"/>`
+const shape = (d: string, cls = "gate-fill", w: Weight = "") =>
+  `<path class="${cls} gate-line${weight(w)}" d="${d}"/>`
 // A line on its own.
-const stroke = (d: string) => `<path class="gate-line" d="${d}"/>`
+const stroke = (d: string, w: Weight = "") => `<path class="gate-line${weight(w)}" d="${d}"/>`
+
+// A repeatable "random" number in [0, 1) for each n, so small irregularities come out the
+// same on every build.
+const rnd = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+
+// A doorway shape: straight sides from the ground up to `spring`, then a round arch.
+const arch = (x0: number, x1: number, spring: number, bottom: number) => {
+  const r = (x1 - x0) / 2
+  return `M${f(x0)} ${f(bottom)}L${f(x0)} ${f(spring)}A${f(r)} ${f(r)} 0 0 1 ${f(x1)} ${f(spring)}L${f(x1)} ${f(bottom)}Z`
+}
 const group = (cls: string, parts: string[], extra = "") =>
   `<g class="${cls}"${extra}>${parts.join("")}</g>`
 
 // ---------- The wall ----------
 
+// Where the plaster has fallen away, bricks show through. There is no outline round a patch:
+// each brick adds its share of the mortar lines (its top edge and its left joint), so the
+// bricks join into courses, and they thin out and fade toward the patch's edges, as if the
+// plaster still clings there. [centre x, centre y, half-width, half-height]
+const PATCHES: [number, number, number, number][] = [
+  [23.5, 54, 10, 7],
+  [97, 73.5, 10, 6.5],
+  [96, 31, 7.5, 5],
+]
+
 function wall(): string[] {
   const out: string[] = []
-  // Patches where the plaster has fallen off, showing the brick courses behind.
-  const patches: P[][] = [
-    [
-      [15, 50],
-      [21, 46.5],
-      [29, 48],
-      [32, 53.5],
-      [29.5, 60],
-      [22, 61.5],
-      [16.5, 57.5],
-    ],
-    [
-      [88, 71],
-      [94, 67.5],
-      [103, 68.5],
-      [106, 74.5],
-      [100.5, 79.5],
-      [91, 79],
-    ],
-    [
-      [90, 29],
-      [96.5, 27],
-      [101.5, 30],
-      [99, 35],
-      [92, 35.5],
-    ],
-  ]
-  const brickwork = (i: number, patch: P[]) => {
-    const part: string[] = []
-
-    part.push(`<clipPath id="gate-patch-${i}"><path d="${poly(patch)}"/></clipPath>`)
-    const ys = patch.map(([, y]) => y)
-    const xs = patch.map(([x]) => x)
-    const [top, bottom] = [Math.min(...ys), Math.max(...ys)]
-    const [left, right] = [Math.min(...xs), Math.max(...xs)]
-    let bricks = ""
-    // Courses 3.5 high; bricks 7 long, every other course offset by half a brick.
+  const [W, H] = [7, 3.5] // brick length, course height
+  for (const [p, [cx, cy, rx, ry]] of PATCHES.entries()) {
     let row = 0
-    // Snap the grid to the wall (a positive modulo, so patches left of 0 line up too).
-    const snap = (v: number, step: number) => v - (((v % step) + step) % step)
-    for (let y = snap(top, 3.5); y < bottom; y += 3.5, row++) {
-      bricks += line([
-        [left, y],
-        [right, y],
-      ])
-      for (let x = snap(left, 7) - (row % 2 ? 3.5 : 0); x < right; x += 7) {
-        bricks += line([
+    for (let y = cy - ry - H; y < cy + ry; y += H, row++) {
+      for (let x = cx - rx - W + (row % 2 ? W / 2 : 0); x < cx + rx; x += W) {
+        const [bx, by] = [x + W / 2, y + H / 2]
+        // How far out from the patch's middle this brick is: 0 at the centre, 1 at its edge.
+        const d = Math.hypot((bx - cx) / rx, (by - cy) / ry)
+        const seed = p * 100 + row * 10 + Math.round(x)
+        // Past the edge, nothing; near it, only some bricks, and those faint.
+        if (d > 1.05 || (d > 0.65 && rnd(seed) < 0.45)) continue
+        const opacity = Math.min(1, Math.max(0.2, 1.3 - d))
+        const mortar = line([
+          [x, y + H],
           [x, y],
-          [x, y + 3.5],
+          [x + W, y],
         ])
+        out.push(`<path class="gate-line gate-fine" style="opacity:${f(opacity)}" d="${mortar}"/>`)
       }
     }
-    part.push(`<g clip-path="url(#gate-patch-${i})">${stroke(bricks)}</g>`)
-    part.push(stroke(poly(patch)))
-    return part.join("")
   }
-  for (const [i, patch] of patches.entries()) out.push(brickwork(i, patch))
   return out
 }
 
 // ---------- The doorway ----------
 
-// The door's recess in the wall and the step below it.
+// The door's arched recess in the wall and the step below it.
 function doorway(): string[] {
   const out: string[] = []
-  // The recess the door sits in.
-  out.push(shape(poly(rect(41.5, 28, 78.5, 86)), "gate-fill gate-recess"))
+  const { x0, x1, y1 } = DOOR
+  // The recess, a little larger than the door all round: the doorway's silhouette.
+  out.push(shape(arch(x0 - 1.5, x1 + 1.5, SPRING, y1), "gate-fill gate-recess", "bold"))
   // The step.
   out.push(shape(poly(rect(38.5, 86, 81.5, GROUND))))
   return out
@@ -224,52 +219,83 @@ function beyond(): string[] {
   return out
 }
 
-// The door: vertical planks, two iron strap hinges on the left, a ring pull on the right.
+// The door: an arched door of uneven vertical planks with wood grain and a couple of knots,
+// two iron strap hinges on the left (not quite the same length), and a ring pull on the right.
 function door(): string[] {
   const out: string[] = []
   const { x0, x1, y0, y1 } = DOOR
-  out.push(shape(poly(rect(x0, y0, x1, y1))))
+  out.push(shape(arch(x0, x1, SPRING, y1)))
   // Everything on the face of the door is grouped, so it can fade out as the door turns
-  // edge-on (squeezed thin, its lines would otherwise pile up into a dark bar).
+  // edge-on (squeezed thin, its lines would otherwise pile up into a dark bar), and clipped
+  // to the arch.
   const face: string[] = []
-  // Plank seams.
+  // Planks of slightly different widths; the seams between them waver a little.
+  const widths = [5.4, 6.2, 5.1, 6.4, 5, 5.9]
+  const edges = widths.reduce<number[]>((acc, w) => [...acc, acc[acc.length - 1] + w], [x0])
   let seams = ""
-  for (let i = 1; i < 6; i++) {
-    const x = x0 + ((x1 - x0) * i) / 6
-    seams += line([
-      [x, y0],
-      [x, y1],
-    ])
+  for (let i = 1; i < widths.length; i++) {
+    const x = edges[i]
+    const [a, b] = [(rnd(i) - 0.5) * 0.6, (rnd(i + 10) - 0.5) * 0.6]
+    seams += `M${f(x)} ${f(y0)}C${f(x + a)} ${f(y0 + 20)} ${f(x + b)} ${f(y1 - 20)} ${f(x)} ${f(y1)}`
   }
   face.push(stroke(seams))
-  // Strap hinges, each with a rounded end and three rivets.
-  for (const y of [37.5, 78]) {
-    const end = 62.5
+  // An arched top rail just inside the edge.
+  const r = (x1 - x0) / 2 - 1.7
+  face.push(
+    stroke(`M${f(x0 + 1.7)} ${f(SPRING)}A${f(r)} ${f(r)} 0 0 1 ${f(x1 - 1.7)} ${f(SPRING)}`),
+  )
+  // Grain: a few long, gently wandering lines on each plank, and two knots.
+  let grain = ""
+  for (let i = 0; i < widths.length; i++) {
+    const mid = (edges[i] + edges[i + 1]) / 2
+    for (let k = 0; k < 2; k++) {
+      const seed = i * 7 + k
+      const gx = mid + (rnd(seed) - 0.5) * (widths[i] - 2.2)
+      const top = SPRING - 6 + rnd(seed + 1) * 24
+      const len = 12 + rnd(seed + 2) * 16
+      const sway = (rnd(seed + 3) - 0.5) * 1.2
+      grain += `M${f(gx)} ${f(top)}C${f(gx + sway)} ${f(top + len / 3)} ${f(gx - sway)} ${f(top + (2 * len) / 3)} ${f(gx + sway / 2)} ${f(top + len)}`
+    }
+  }
+  for (const [kx, ky] of [
+    [edges[1] + 2.8, 70],
+    [edges[4] + 2.4, 50],
+  ] as P[]) {
+    grain += ellipse(kx, ky, 0.55, 1.2)
+    grain += `M${f(kx - 1.3)} ${f(ky - 4)}C${f(kx - 1.6)} ${f(ky - 1)} ${f(kx - 1.6)} ${f(ky + 1)} ${f(kx - 1.3)} ${f(ky + 4)}`
+  }
+  face.push(stroke(grain, "fine"))
+  // Strap hinges, each with a rounded end and three evenly spaced rivets (the same distance
+  // in from each end); the lower one is a touch longer, as hand-forged hinges would be.
+  for (const [y, end] of [
+    [52, 61],
+    [77.5, 62.8],
+  ]) {
     face.push(
       shape(
-        `M${x0} ${y - 1.1}L${end} ${y - 1.1}A1.1 1.1 0 0 1 ${end} ${y + 1.1}L${x0} ${y + 1.1}Z`,
+        `M${f(x0)} ${f(y - 1.1)}L${f(end)} ${f(y - 1.1)}A1.1 1.1 0 0 1 ${f(end)} ${f(y + 1.1)}L${f(x0)} ${f(y + 1.1)}Z`,
       ),
     )
-    // Three rivets, evenly spaced, the same distance in from each end of the strap (its
-    // rounded end reaches 1.1 past `end`).
     const [first, last] = [x0 + 2, end + 1.1 - 2]
-    for (const x of [first, (first + last) / 2, last]) face.push(stroke(circle(x, y, 0.35)))
+    for (const x of [first, (first + last) / 2, last]) {
+      face.push(stroke(circle(x, y, 0.35), "fine"))
+    }
   }
-  // Ring pull and keyhole, one above the other in the middle of the last plank (clear of
-  // the seam beside it).
-  const hx = x0 + ((x1 - x0) * 5.5) / 6
-  face.push(shape(circle(hx, 57, 1.1)))
-  face.push(stroke(circle(hx, 59.9, 2.3)))
+  // Ring pull and keyhole, one above the other in the middle of the last plank.
+  const hx = (edges[edges.length - 2] + x1) / 2
+  face.push(shape(circle(hx, 60, 1.1)))
+  face.push(stroke(circle(hx, 62.9, 2.3)))
   face.push(
     stroke(
-      circle(hx, 64.6, 0.5) +
+      circle(hx, 67.6, 0.5) +
         line([
-          [hx, 65.1],
-          [hx, 66.6],
+          [hx, 68.1],
+          [hx, 69.6],
         ]),
+      "fine",
     ),
   )
-  out.push(group("gate-door-face", face))
+  out.push(group("gate-door-face", face, ` clip-path="url(#gate-door-shape)"`))
   return out
 }
 
@@ -313,45 +339,63 @@ const at = ([a, b, c, d]: Curve, t: number): P => {
 }
 const curveD = ([a, b, c, d]: Curve) => `M${pts([a])}C${pts([b, c, d])}`
 
-// An ivy leaf in a unit box: three soft lobes and a pointed tip, its stalk at the origin,
-// pointing up.
+// An ivy leaf in a unit box, its stalk at the origin and its tip pointing up: five pointed
+// lobes (a long tip, two side lobes, two smaller ones at the base) with shallow notches.
 const LEAF =
-  "M0 0C-0.18 -0.04 -0.56 -0.02 -0.62 -0.32C-0.66 -0.52 -0.46 -0.56 -0.38 -0.6" +
-  "C-0.44 -0.8 -0.22 -0.94 0 -1.06C0.22 -0.94 0.44 -0.8 0.38 -0.6" +
-  "C0.46 -0.56 0.66 -0.52 0.62 -0.32C0.56 -0.02 0.18 -0.04 0 0Z"
+  "M0 -0.06C-0.18 0 -0.4 0 -0.56 -0.14C-0.46 -0.3 -0.36 -0.36 -0.34 -0.44" +
+  "C-0.44 -0.5 -0.52 -0.56 -0.5 -0.64C-0.3 -0.68 -0.14 -0.82 0 -1.06" +
+  "C0.14 -0.82 0.3 -0.68 0.5 -0.64C0.52 -0.56 0.44 -0.5 0.34 -0.44" +
+  "C0.36 -0.36 0.46 -0.3 0.56 -0.14C0.4 0 0.18 0 0 -0.06Z"
+// Its veins: the midrib, one to each side lobe and one to each base lobe.
+const VEINS =
+  "M0 -0.06L0 -0.86M0 -0.3L-0.4 -0.58M0 -0.3L0.4 -0.58M0 -0.14L-0.44 -0.16M0 -0.14L0.44 -0.16"
 // A leaf at `p`, turned `angle` degrees clockwise from pointing up, `size` long.
 const leaf = ([x, y]: P, angle: number, size: number) =>
   `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(angle)}) scale(${f(size)})">` +
   shape(LEAF) +
-  stroke("M0 0L0 -0.7") +
+  stroke(VEINS, "fine") +
   `</g>`
 
-// One ivy plant: vines with leaves set along them, alternating sides.
+// One ivy plant: vines (a main stem and its branches), each carrying a few leaves on short
+// stalks, alternating sides with gaps between them.
 function ivy(vines: { curve: Curve; leaves: number; size: number }[]): string[] {
-  const out: string[] = []
-  for (const { curve } of vines) out.push(stroke(curveD(curve)))
-  for (const [v, { curve, leaves, size }] of vines.entries()) {
-    for (let i = 0; i < leaves; i++) {
-      const t = (i + 0.7) / (leaves + 0.2)
+  const stems: string[] = []
+  const leaves: string[] = []
+  for (const [v, { curve, leaves: count, size }] of vines.entries()) {
+    stems.push(stroke(curveD(curve)))
+    for (let i = 0; i < count; i++) {
+      const seed = v * 31 + i * 7
+      const t = Math.min(0.98, (i + 0.6) / (count + 0.3) + (rnd(seed) - 0.5) * 0.08)
       const p = at(curve, t)
       const q = at(curve, Math.min(1, t + 0.02))
-      // Leaves point off the vine to either side, tilted toward its growing end.
+      // The vine's heading, in degrees clockwise from up; the stalk leaves it to one side.
       const heading = (Math.atan2(q[0] - p[0], -(q[1] - p[1])) * 180) / Math.PI
       const side = (i + v) % 2 ? 1 : -1
-      const s = size * (0.8 + 0.4 * (((i * 7 + v * 3) % 5) / 4))
-      out.push(leaf(p, heading + side * 62, s))
+      const stalkAngle = heading + side * (55 + rnd(seed + 1) * 25)
+      const s = size * (0.6 + 0.55 * rnd(seed + 2))
+      const a = (stalkAngle * Math.PI) / 180
+      const stalk = s * 0.42
+      const end: P = [p[0] + Math.sin(a) * stalk, p[1] - Math.cos(a) * stalk]
+      // A slightly curved stalk, then the leaf at its end, pointing on along it.
+      const bend: P = [
+        (p[0] + end[0]) / 2 + Math.cos(a) * 0.4 * side,
+        (p[1] + end[1]) / 2 + Math.sin(a) * 0.4 * side,
+      ]
+      stems.push(stroke(`M${pts([p])}Q${pts([bend, end])}`, "fine"))
+      leaves.push(leaf(end, stalkAngle + (rnd(seed + 3) - 0.5) * 20, s))
     }
   }
-  return out
+  return [...stems, ...leaves]
 }
 
 // ---------- The whole drawing ----------
 
 export function drawGate(): string {
-  const { x0, x1, y0, y1 } = DOOR
+  const { x0, x1, y1 } = DOOR
   const defs =
     `<defs>` +
-    `<clipPath id="gate-doorway"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/></clipPath>` +
+    `<clipPath id="gate-doorway"><path d="${arch(x0, x1, SPRING, y1)}"/></clipPath>` +
+    `<clipPath id="gate-door-shape"><path d="${arch(x0, x1, SPRING, y1)}"/></clipPath>` +
     `<linearGradient id="gate-dusk" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" class="gate-dusk-top"/><stop offset="1" class="gate-dusk-bottom"/>` +
     `</linearGradient>` +
@@ -361,17 +405,18 @@ export function drawGate(): string {
     `</defs>`
   // Two ivy plants frame the door: each roots beside the step and climbs the wall just
   // outside the doorway, with only a few leaves reaching over the door's edges, so when they
-  // swing back the doorway is clear. A side branch each runs off across the wall.
+  // swing back the doorway is clear. Each branches: a side shoot across the wall and a short
+  // twig toward the door.
   const ivyLeft = ivy([
     {
       curve: [
         [37, 88],
         [35, 74],
         [40, 62],
-        [38, 46],
+        [38.5, 45],
       ],
-      leaves: 7,
-      size: 6.2,
+      leaves: 6,
+      size: 6,
     },
     {
       curve: [
@@ -380,8 +425,18 @@ export function drawGate(): string {
         [24, 74.5],
         [17, 69],
       ],
-      leaves: 5,
-      size: 5.6,
+      leaves: 4,
+      size: 5.4,
+    },
+    {
+      curve: [
+        [38.5, 60],
+        [41, 57],
+        [42.5, 55.5],
+        [44, 52],
+      ],
+      leaves: 2,
+      size: 4.6,
     },
   ])
   const ivyRight = ivy([
@@ -390,10 +445,10 @@ export function drawGate(): string {
         [83, 88],
         [85, 74],
         [80, 62],
-        [82, 46],
+        [81.5, 45],
       ],
-      leaves: 7,
-      size: 6.2,
+      leaves: 6,
+      size: 6,
     },
     {
       curve: [
@@ -402,32 +457,41 @@ export function drawGate(): string {
         [95, 58.5],
         [101, 52],
       ],
-      leaves: 5,
-      size: 5.6,
+      leaves: 4,
+      size: 5.4,
+    },
+    {
+      curve: [
+        [82, 76],
+        [79.5, 73],
+        [78, 72],
+        [76.5, 69],
+      ],
+      leaves: 2,
+      size: 4.6,
     },
   ])
-  // A vine hanging down the wall to the right of the door, ending by its
-  // top corner.
+  // A vine hanging down the wall to the right of the door, ending by the top of its arch.
   const ivyTop = ivy([
     {
       curve: [
         [94, 20],
         [95, 28],
-        [86, 33],
-        [81, 41],
+        [87, 33],
+        [83, 40],
       ],
-      leaves: 6,
-      size: 5.2,
+      leaves: 5,
+      size: 5,
     },
     {
       curve: [
-        [81, 41],
-        [79.5, 44],
-        [79, 47],
-        [79.5, 50],
+        [90, 30.5],
+        [93, 33],
+        [96, 37],
+        [97, 42],
       ],
       leaves: 2,
-      size: 4.8,
+      size: 4.4,
     },
   ])
   return (

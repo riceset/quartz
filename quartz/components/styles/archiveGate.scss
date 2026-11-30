@@ -1,13 +1,28 @@
 // The archive gate: an old door in a garden wall, overgrown with ivy (archiveGateDrawing.ts),
 // and the paper slips that come out of it.
 
-// The archive is the page's last scene: after a short rule that closes the article list, the
-// gate stands in a space as tall as the screen minus the footer below it. So at the very end
-// of the page the scene fills the view from its top edge (nothing of the list peeks out
-// above, behind the floating toolbar) and the gate sits in the middle of it. No scroll
-// effects: the layout alone does it.
+// The archive starts folded away: after the last article there is only a small cue,
+// "Archive" over a chevron, with the footer right below it. Tapping the cue reveals the last
+// scene (archiveGate.inline.ts sets data-revealed; without scripts, following the cue's
+// #archive link does it through :target).
 .article-archive {
   position: relative;
+  // Just room for the cue, set a clear step down from the last article.
+  min-height: 5.5rem;
+  margin-top: 4rem;
+  // The drawing is line art in the text colour over shapes filled with the page colour, so
+  // it follows the theme on its own. The only colour is the world behind the door: a dusk
+  // sky and the warm light of a lamp.
+  --gate-recess: color-mix(in srgb, var(--dark) 9%, var(--light));
+  --gate-dusk: color-mix(in srgb, var(--secondary) 34%, var(--light));
+  --gate-lamp: color-mix(in srgb, #d9b26a 55%, var(--light));
+}
+// Revealed, it becomes the page's last scene: the gate stands in a space as tall as the
+// screen minus the footer below it. So at the very end of the page the scene fills the view
+// from its top edge (nothing of the list peeks out above, behind the floating toolbar) and
+// the gate sits in the middle of it.
+.article-archive[data-revealed],
+.article-archive:target {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -18,26 +33,23 @@
   box-sizing: border-box;
   min-height: calc(100vh - 7rem);
   min-height: calc(100lvh - 7rem);
-  margin-top: 0;
   padding-block: 6rem 3rem;
-  // The rule at the top of the scene, closing the list above.
-  &::before {
-    content: "";
-    position: absolute;
-    top: 2.5rem;
-    left: 50%;
-    width: 2.5rem;
-    height: 1px;
-    background: var(--lightgray);
-    translate: -50% 0;
-  }
-  // The drawing is line art in the text colour over shapes filled with the page colour, so
-  // it follows the theme on its own. The only colour is the world behind the door: a dusk
-  // sky and the warm light of a lamp.
-  --gate-recess: color-mix(in srgb, var(--dark) 9%, var(--light));
-  --gate-dusk: color-mix(in srgb, var(--secondary) 34%, var(--light));
-  --gate-lamp: color-mix(in srgb, #d9b26a 55%, var(--light));
 }
+// Until then the drawing is not shown.
+.article-archive:not([data-revealed]):not(:target) .archive-head {
+  display: none;
+}
+// Revealed by a tap (not restored on the way back), the drawing fades in.
+.article-archive[data-revealed="now"] .archive-head {
+  animation: gate-appear 0.7s ease both;
+}
+@keyframes gate-appear {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
 :root[saved-theme="dark"] .article-archive {
   --gate-recess: color-mix(in srgb, black 30%, var(--light));
   --gate-dusk: color-mix(in srgb, var(--secondary) 30%, var(--light));
@@ -66,6 +78,69 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+// The cue at the top of the scene: "Archive" in the small capitals the site uses for
+// metadata, over a chevron pointing down to the drawing. Quiet until hovered.
+.archive-cue {
+  position: absolute;
+  top: 1.25rem;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--headerFont);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 8px;
+  translate: -50% 0;
+  transition: color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  &,
+  &:visited {
+    color: var(--gray);
+    background: none;
+  }
+  &:hover {
+    color: var(--dark);
+    background: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 2px;
+  }
+}
+.archive-cue-chevron {
+  width: 14px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    rotate 0.4s cubic-bezier(0.3, 0.7, 0.3, 1),
+    translate 0.3s ease;
+}
+// Folded, the chevron points down to what is hidden; revealed, it flips to point up.
+.article-archive[data-revealed] .archive-cue-chevron,
+.article-archive:target .archive-cue-chevron {
+  rotate: 180deg;
+}
+// On hover it nudges the way it points.
+@media (hover: hover) {
+  .archive-cue:hover .archive-cue-chevron {
+    translate: 0 2px;
+  }
+  .article-archive[data-revealed] .archive-cue:hover .archive-cue-chevron {
+    translate: 0 -2px;
+  }
 }
 
 .archive-gate {
@@ -100,6 +175,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+// Line weights: heavier for the main silhouette (the doorway), finer for detail (wood
+// grain, leaf veins and stalks, bricks), so the eye reads the door first.
+.gate-bold {
+  stroke-width: 1.8px;
+}
+.gate-fine {
+  stroke-width: 0.7px;
 }
 .gate-fill {
   fill: var(--light);
@@ -197,7 +280,7 @@
 // Open: the ivy pulled well back and the door swung wide.
 .archive-gate[aria-expanded="true"] {
   & .gate-door {
-    transform: scaleX(0.1);
+    transform: scaleX(0.07);
     transition-duration: 0.8s;
   }
   // Seen edge-on, the door is a plain panel: its planks and ironwork fade out as it turns.
@@ -345,6 +428,10 @@
 // Phones: a smaller gate and a single column of slips.
 @media all and (max-width: 620px) {
   .article-archive {
+    margin-top: 3rem;
+  }
+  .article-archive[data-revealed],
+  .article-archive:target {
     padding-block: 5rem 2rem;
   }
   .archive-head {
@@ -363,6 +450,9 @@
   .gate-ivy,
   .gate-halo,
   .gate-door-face,
+  .archive-cue,
+  .archive-cue-chevron,
+  .archive-head,
   .archive-slip-card {
     transition: none !important;
   }

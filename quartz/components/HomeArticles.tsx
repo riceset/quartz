@@ -207,7 +207,18 @@ const ArchiveGate = ({
   dateFor: (page: QuartzPluginData) => Date | undefined
 }) => {
   return (
-    <section class="article-archive" data-archive>
+    <section class="article-archive" id="archive" data-archive>
+      {/* Just after the last article: a small "Archive" with a chevron that opens and folds
+          the archive below it (archiveGate.inline.ts); the drawing starts hidden. Without
+          scripts, the #archive link reveals it via :target. */}
+      <a class="archive-cue" href="#archive" aria-expanded="false" data-archive-cue>
+        <span class="archive-cue-label">
+          <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
+        </span>
+        <svg class="archive-cue-chevron" viewBox="0 0 16 10" aria-hidden="true" focusable="false">
+          <path d="M2 2l6 6 6-6" />
+        </svg>
+      </a>
       <div class="archive-head">
         {/* The section's heading. On screen the title is the word chalked on the wall in the
             drawing; this keeps a real, translated heading for screen readers and search. */}

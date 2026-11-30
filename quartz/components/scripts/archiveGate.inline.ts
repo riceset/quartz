@@ -53,6 +53,27 @@ document.addEventListener("nav", () => {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const items = () => Array.from(list.children) as HTMLElement[]
   const isOpen = () => button.getAttribute("aria-expanded") === "true"
+  const section = button.closest<HTMLElement>("[data-archive]")
+  // Reveal the archive scene (hidden until the cue is tapped; see archiveGate.scss). "now"
+  // fades the drawing in; "restored" shows it straight away. Not remembered: a reload or a
+  // fresh visit starts folded again.
+  const cue = document.querySelector<HTMLAnchorElement>("[data-archive-cue]")
+  const reveal = (how: "now" | "restored") => {
+    if (!section || section.hasAttribute("data-revealed")) return
+    section.setAttribute("data-revealed", how)
+    cue?.setAttribute("aria-expanded", "true")
+  }
+  // Fold it away again (closing the gate first if it is open).
+  const fold = () => {
+    if (!section) return
+    if (isOpen()) {
+      stopRunning()
+      stopScroll()
+      shut()
+    }
+    section.removeAttribute("data-revealed")
+    cue?.setAttribute("aria-expanded", "false")
+  }
   let running: Animation[] = []
 
   const stopRunning = () => {
@@ -115,6 +136,26 @@ document.addEventListener("nav", () => {
   const stopScroll = () => {
     glide.forEach((animation) => animation.cancel())
     glide = []
+  }
+  // Smooth out a jump the page has just made: content that has just moved up by `distance`
+  // pixels (negative: down) is shifted back to where it was and slid into place on the
+  // compositor, as revealArchive() below does.
+  // `then` runs once the slide has finished (not if it is cancelled).
+  const glideBy = (distance: number, then?: () => void) => {
+    stopScroll()
+    if (reduceMotion.matches || Math.abs(distance) < 1) return then?.()
+    const movers = document.querySelectorAll<HTMLElement>(
+      "#quartz-body > .center, #quartz-body > footer",
+    )
+    glide = Array.from(movers, (element) =>
+      element.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
+        duration: SCROLL_MS,
+        easing: EASE,
+      }),
+    )
+    Promise.all(glide.map((animation) => animation.finished))
+      .then(() => then?.())
+      .catch(() => {})
   }
   const revealArchive = () => {
     stopScroll()
@@ -245,9 +286,12 @@ document.addEventListener("nav", () => {
     else open()
   }
 
-  // Restore a gate left open: show it already open, skipping the swing and the flight.
+  // Coming back (browser back/forward) to a gate left open: show it already open, skipping
+  // the swing and the flight. Any other arrival, a reload included, starts folded and closed.
   const saved = load()
-  if (saved.open) {
+  if (saved.open && !returning) save({ open: false })
+  if (location.hash === "#archive" || (saved.open && returning)) reveal("restored")
+  if (saved.open && returning) {
     button.setAttribute("data-instant", "")
     button.setAttribute("aria-expanded", "true")
     list.hidden = false
@@ -263,7 +307,43 @@ document.addEventListener("nav", () => {
     if (isOpen()) save({ open: true, y: window.scrollY })
   }
 
+  // The cue after the last article toggles the archive. Folded, a tap reveals the scene (the
+  // drawing fades in) and glides to the very end of the page, where the drawing sits in the
+  // middle of the screen (a plain jump with reduced motion); revealed, a tap folds it away.
+  const onCue = (event: MouseEvent) => {
+    // Handled here entirely: kept from the page router too, which would otherwise add
+    // #archive to the address, and a reload would then reveal the scene again.
+    event.preventDefault()
+    event.stopPropagation()
+    // Both ways the page jumps at once and glideBy() turns the jump into a smooth slide: a
+    // smooth scroll would stutter here, competing with the layout change and the fade-in.
+    if (section?.hasAttribute("data-revealed")) {
+      // Folding shortens the page: keep the cue where it is on screen, and if the browser
+      // has to pull the page up (at its end), slide that too.
+      const before = cue!.getBoundingClientRect().top
+      fold()
+      window.scrollTo({
+        top: window.scrollY + (cue!.getBoundingClientRect().top - before),
+        behavior: "instant",
+      })
+      glideBy(before - cue!.getBoundingClientRect().top)
+      return
+    }
+    reveal("now")
+    // Go all the way to the end of the page: the scene is sized so that there it fills the
+    // screen above the footer, with the gate in the middle (archiveGate.scss).
+    const end = () => document.documentElement.scrollHeight - window.innerHeight
+    const from = window.scrollY
+    window.scrollTo({ top: end(), behavior: "instant" })
+    // While the content slides, some browsers measure the page a few pixels short and pull
+    // the scroll position up with it; once the slide is over, finish the last stretch.
+    glideBy(window.scrollY - from, () => {
+      if (end() - window.scrollY > 1) window.scrollTo({ top: end(), behavior: "smooth" })
+    })
+  }
+
   button.addEventListener("click", toggle)
+  cue?.addEventListener("click", onCue)
   document.addEventListener("prenav", onPrenav)
 
   window.addCleanup(() => {
@@ -271,6 +351,7 @@ document.addEventListener("nav", () => {
     stopRunning()
     stopScroll()
     button.removeEventListener("click", toggle)
+    cue?.removeEventListener("click", onCue)
     document.removeEventListener("prenav", onPrenav)
   })
 })
