@@ -2,14 +2,22 @@
 // and the paper slips that come out of it.
 
 // The archive is the page's last scene: after a short rule that closes the article list, the
-// gate stands in a space about a screen tall, so scrolling to the end of the page brings it
-// to the middle of the view. (No scroll effects: the layout alone does it.)
+// gate stands in a space as tall as the screen minus the footer below it. So at the very end
+// of the page the scene fills the view from its top edge (nothing of the list peeks out
+// above, behind the floating toolbar) and the gate sits in the middle of it. No scroll
+// effects: the layout alone does it.
 .article-archive {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 85svh;
+  // 7rem is a touch less than the footer's height (with its margins), so the scene always
+  // reaches the top of the screen. lvh is the screen with the browser's bars collapsed, as
+  // they are once a phone has scrolled to the end; vh is the fallback.
+  // (The padding counts toward that height.)
+  box-sizing: border-box;
+  min-height: calc(100vh - 7rem);
+  min-height: calc(100lvh - 7rem);
   margin-top: 0;
   padding-block: 6rem 3rem;
   // The rule at the top of the scene, closing the list above.
@@ -337,7 +345,6 @@
 // Phones: a smaller gate and a single column of slips.
 @media all and (max-width: 620px) {
   .article-archive {
-    min-height: 70svh;
     padding-block: 5rem 2rem;
   }
   .archive-head {
