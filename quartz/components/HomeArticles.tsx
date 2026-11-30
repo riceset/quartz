@@ -14,7 +14,7 @@ import { QuartzPluginData } from "../plugins/vfile"
 import { concatenateResources } from "../util/resources"
 import style from "./styles/homeArticles.scss"
 import archiveStyle from "./styles/archiveGate.scss"
-import { VIEWBOX, drawGate } from "./archiveGateDrawing"
+import { VIEWBOX, WORD, WORD_SLANT, WORD_VIEWBOX, drawGate } from "./archiveGateDrawing"
 // @ts-ignore
 import script from "./scripts/homeArticles.inline"
 // @ts-ignore
@@ -208,10 +208,16 @@ const ArchiveGate = ({
 }) => {
   return (
     <section class="article-archive" id="archive" data-archive>
-      {/* Just after the last article: a small "Archive" with a chevron that opens and folds
+      {/* Just after the last article: a handwritten "archive" with a chevron that opens and folds
           the archive below it (archiveGate.inline.ts); the drawing starts hidden. Without
           scripts, the #archive link reveals it via :target. */}
       <a class="archive-cue" href="#archive" aria-expanded="false" data-archive-cue>
+        {/* "archive", handwritten (a drawing, so screen readers get the text beside it). */}
+        <svg class="archive-cue-word" viewBox={WORD_VIEWBOX} aria-hidden="true" focusable="false">
+          <g transform={WORD_SLANT}>
+            <path class="gate-line" d={WORD} />
+          </g>
+        </svg>
         <span class="archive-cue-label">
           <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
         </span>

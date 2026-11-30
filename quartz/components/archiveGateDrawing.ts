@@ -299,12 +299,13 @@ function door(): string[] {
   return out
 }
 
-// ---------- The scribble ----------
+// ---------- The handwritten word ----------
 
-// "archive", chalked on the wall in joined-up handwriting and underlined. The word is one pen
-// stroke (lifting only for the r's arm, the i's dot and the underline), drawn upright with its
-// x-height between y 4.4 and the baseline at 9.8; it is slanted and set askew when placed.
-const WORD =
+// "archive" in joined-up handwriting: the label of the cue that opens the archive
+// (HomeArticles.tsx). The word is one pen stroke (lifting only for the r's arm and the i's
+// dot), drawn upright with its x-height between y 4.4 and the baseline at 9.8;
+// WORD_SLANT slants it like handwriting, and WORD_VIEWBOX frames it once slanted.
+export const WORD =
   "M6 4.8C4.4 3.6 1.6 4.4 1.4 7.2C1.2 9.8 4 10.4 5.6 8.2L6.1 4.4L6.2 9C6.3 10.2 7.6 10 8.4 8.8" + // a
   "C8.9 7 9 5.6 9.2 4.4L9.25 9.8" + // r: upstroke and stem
   "M9.3 6.6C9.9 4.8 11.6 4.2 13.2 4.4" + // r: arm, running on into the c
@@ -314,17 +315,10 @@ const WORD =
   "C27 7 27.4 5.6 27.8 4.4C27.6 6.4 27.4 8.4 27.6 9.4C27.8 10.2 28.8 10 29.4 9" + // i
   "C29.8 7.6 30 5.6 30.4 4.6C30.8 6.4 31.2 8.4 31.8 9.8C32.4 8 33 6 33.8 4.6C34 4.2 34.8 4.6 34.8 5C34.6 6 34.6 6.8 35.2 7" + // v
   "C35.6 7.2 37.6 6.2 37.4 4.8C37.2 3.6 35.2 4 35 6.4C34.8 9 36.4 10.2 38.2 9.6C39 9.4 39.6 8.8 40 8.2" + // e
-  "M27.25 2.6a0.3 0.3 0 1 0 0.6 0a0.3 0.3 0 1 0 -0.6 0" + // the i's dot
-  "M2 12.4C13 11.2 28 11.4 41 12.2" // underline
+  "M27.25 2.6a0.3 0.3 0 1 0 0.6 0a0.3 0.3 0 1 0 -0.6 0" // the i's dot
 
-function scribble(): string[] {
-  // Up to the left of the door, slanted like handwriting and a little askew.
-  const word =
-    `<g transform="translate(4 31) rotate(-4) scale(0.85) skewX(-12)">` +
-    `<path class="gate-line gate-chalk" d="${WORD}"/>` +
-    `</g>`
-  return [word]
-}
+export const WORD_SLANT = "skewX(-12)"
+export const WORD_VIEWBOX = "-2 -3.5 44 15"
 
 // ---------- Ivy ----------
 
@@ -497,7 +491,6 @@ export function drawGate(): string {
   return (
     defs +
     group("gate-wall", wall()) +
-    group("gate-scribble", scribble()) +
     group("gate-doorway-group", doorway()) +
     group("gate-beyond", beyond(), ` clip-path="url(#gate-doorway)"`) +
     `<circle class="gate-mouth" data-gate-mouth cx="${MOUTH[0]}" cy="${MOUTH[1]}" r="0.5"/>` +
