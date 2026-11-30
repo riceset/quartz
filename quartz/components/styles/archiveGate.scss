@@ -1,0 +1,352 @@
+// The archive gate: an old door in a garden wall, overgrown with ivy (archiveGateDrawing.ts),
+// and the paper slips that come out of it.
+
+.article-archive {
+  margin-top: 3.5rem;
+  // Where opening the gate scrolls the heading to.
+  scroll-margin-top: 1.5rem;
+  // The drawing is line art in the text colour over shapes filled with the page colour, so
+  // it follows the theme on its own. The only colour is the world behind the door: a dusk
+  // sky and the warm light of a lamp.
+  --gate-recess: color-mix(in srgb, var(--dark) 9%, var(--light));
+  --gate-dusk: color-mix(in srgb, var(--secondary) 34%, var(--light));
+  --gate-lamp: color-mix(in srgb, #d9b26a 55%, var(--light));
+}
+:root[saved-theme="dark"] .article-archive {
+  --gate-recess: color-mix(in srgb, black 30%, var(--light));
+  --gate-dusk: color-mix(in srgb, var(--secondary) 30%, var(--light));
+  --gate-lamp: color-mix(in srgb, #d9b26a 45%, var(--light));
+}
+
+// The drawing sits centred in the content column, on the same axis as the footer's
+// copyright line, and doubles as the section's title: the lintel over the door carries the
+// word "Archive". The head is the drawing's box, so the title can be placed over the lintel
+// in percentages.
+.archive-head {
+  position: relative;
+  width: min(560px, 100%);
+  margin-inline: auto;
+  // The title is sized against this box (cqw below), so it stays in proportion to the
+  // lintel at any width.
+  container-type: inline-size;
+}
+
+// The title, set in the lintel's sunken panel (its box comes from SIGN in
+// archiveGateDrawing.ts). It ignores the pointer, so a click on it still opens the door.
+.archive-sign {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--dark);
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-size: 6.6cqw;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  // Japanese and Chinese set wider per character; keep them in the panel.
+  & :lang(ja),
+  & :lang(zh) {
+    font-size: 0.78em;
+    letter-spacing: 0.04em;
+  }
+}
+
+.archive-gate {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--dark);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  &:focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 6px;
+  }
+}
+.gate-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+// Lines: one even weight everywhere. non-scaling-stroke keeps it the same on screen whatever
+// the drawing's size, and while the door is squeezed as it swings.
+.gate-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.gate-fill {
+  fill: var(--light);
+}
+.gate-recess {
+  fill: var(--gate-recess);
+}
+.gate-lamp {
+  fill: var(--gate-lamp);
+}
+.gate-snow {
+  fill: currentColor;
+  opacity: 0.45;
+}
+.gate-light {
+  fill: url(#gate-dusk);
+}
+.gate-dusk-top {
+  stop-color: var(--gate-dusk);
+}
+.gate-dusk-bottom {
+  stop-color: var(--light);
+}
+.gate-halo {
+  fill: url(#gate-lamplight);
+  opacity: 0.4;
+  transition: opacity 0.6s ease;
+}
+.gate-lamplight-centre {
+  stop-color: var(--gate-lamp);
+}
+.gate-lamplight-edge {
+  stop-color: var(--gate-lamp);
+  stop-opacity: 0;
+}
+.gate-mouth {
+  fill: none;
+}
+
+// The moving parts. The door turns on its left-hand hinges; seen straight on, a door turning
+// on a vertical hinge just gets narrower toward it, so scaleX from the hinge draws it. Each
+// ivy plant swings aside from where it is rooted.
+.gate-door,
+.gate-ivy {
+  transform-box: view-box;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.gate-door {
+  transform-origin: 45.5px 0;
+}
+.gate-door-face {
+  transition: opacity 0.35s ease;
+}
+.gate-ivy-left {
+  transform-origin: 41px 88px;
+}
+.gate-ivy-right {
+  transform-origin: 79px 88px;
+}
+.gate-ivy-top {
+  transform-origin: 94px 20px;
+}
+
+// Hover (mouse only) or keyboard focus: the ivy parts, the door eases open a crack and the
+// lamplight beyond brightens.
+@mixin gate-ajar {
+  & .gate-door {
+    transform: scaleX(0.9);
+  }
+  & .gate-ivy-left {
+    transform: rotate(-8deg);
+  }
+  & .gate-ivy-right {
+    transform: rotate(8deg);
+  }
+  & .gate-ivy-top {
+    transform: rotate(-10deg);
+  }
+  & .gate-halo {
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  .archive-gate[aria-expanded="false"]:hover {
+    @include gate-ajar;
+  }
+}
+.archive-gate[aria-expanded="false"]:focus-visible {
+  @include gate-ajar;
+}
+// Open: the ivy pulled well back and the door swung wide.
+.archive-gate[aria-expanded="true"] {
+  & .gate-door {
+    transform: scaleX(0.1);
+    transition-duration: 0.8s;
+  }
+  // Seen edge-on, the door is a plain panel: its planks and ironwork fade out as it turns.
+  & .gate-door-face {
+    opacity: 0;
+  }
+  & .gate-ivy-left {
+    transform: rotate(-18deg);
+  }
+  & .gate-ivy-right {
+    transform: rotate(18deg);
+  }
+  & .gate-ivy-top {
+    transform: rotate(-22deg);
+  }
+  & .gate-halo {
+    opacity: 1;
+  }
+}
+
+// Restoring a gate that was left open shows it open straight away, without the swing.
+.archive-gate[data-instant] * {
+  transition: none !important;
+}
+
+// ---------- Paper slips ----------
+
+.archive-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  // Each slip is as tall as its own title, not its row-mate's: a one-line title next to a
+  // two-line one stays short instead of stretching to match.
+  align-items: start;
+  gap: 1.25rem;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  &[hidden] {
+    display: none;
+  }
+  // Masonry: once archiveGate.inline.ts has measured the slips, the rows shrink to 1px and
+  // each slip spans as many rows as its own height (plus the gap). Every slip then drops into
+  // whichever column is shorter, so a one-line title never waits beside a two-line one.
+  // Without the script the plain grid above still works, just with uneven gaps.
+  &[data-masonry] {
+    grid-auto-rows: 1px;
+    row-gap: 0;
+  }
+}
+.archive-item {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+// Plain cards in the site's own colours: near-white on the light theme, near-black on the
+// dark one, each slightly tilted so the pile looks hand-placed.
+// The link is a plain, untransformed box: it alone decides hover and clicks, so its edges
+// never move under the pointer. The card inside it carries the tilt and the hover lift;
+// if the link itself moved, a pointer resting on its edge would fall off and back on,
+// flickering between hovered and not.
+.archive-slip {
+  display: block;
+  font-weight: inherit;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+  &,
+  &:visited,
+  &:hover {
+    color: var(--dark);
+    background: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 3px;
+  }
+}
+// Plain cards in the site's own colours, each slightly tilted so the pile looks hand-placed.
+// Both themes set the card a step away from the page: a light grey on the near-white light
+// theme, near-black on the dark one. (A white card on the light page barely shows.)
+.archive-slip-card {
+  --card-bg: color-mix(in srgb, var(--lightgray) 55%, var(--light));
+  --card-border: color-mix(in srgb, var(--gray) 40%, var(--lightgray));
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  box-sizing: border-box;
+  padding: 1rem 1.15rem 1.1rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.22);
+  transform: rotate(var(--slip-tilt, 0deg));
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.25s ease;
+}
+:root[saved-theme="dark"] .archive-slip-card {
+  --card-bg: color-mix(in srgb, var(--light) 45%, black);
+  --card-border: var(--lightgray);
+  box-shadow: 0 3px 8px -6px rgba(0, 0, 0, 0.5);
+}
+:root[saved-theme="dark"] .archive-slip-tag {
+  color: var(--gray);
+}
+@media (hover: hover) {
+  .archive-slip:hover .archive-slip-card {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.26);
+  }
+  :root[saved-theme="dark"] .archive-slip:hover .archive-slip-card {
+    box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
+  }
+}
+.archive-slip-meta {
+  display: flex;
+  gap: 0.45rem;
+  color: color-mix(in srgb, var(--darkgray) 72%, var(--gray) 28%);
+  font-family: var(--headerFont);
+  font-size: 0.64rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.065em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  & time {
+    color: inherit;
+  }
+}
+.archive-slip-tag {
+  // On the light theme's grey card, plain --gray is too faint to read.
+  color: color-mix(in srgb, var(--gray) 55%, var(--darkgray));
+  &::before {
+    content: "·";
+    margin-right: 0.45rem;
+  }
+}
+.archive-slip-title {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+// Phones: a smaller gate and a single column of slips.
+@media all and (max-width: 620px) {
+  // Clear the floating toolbar at the top of the screen.
+  .article-archive {
+    scroll-margin-top: 6rem;
+  }
+  .archive-head {
+    width: 100%;
+  }
+  .archive-list {
+    grid-template-columns: 1fr;
+    margin-top: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-door,
+  .gate-ivy,
+  .gate-halo,
+  .gate-door-face,
+  .archive-slip-card {
+    transition: none !important;
+  }
+}

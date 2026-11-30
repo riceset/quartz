@@ -13,14 +13,15 @@ import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } fro
 import { QuartzPluginData } from "../plugins/vfile"
 import { concatenateResources } from "../util/resources"
 import style from "./styles/homeArticles.scss"
-import archiveStyle from "./styles/archiveChest.scss"
+import archiveStyle from "./styles/archiveGate.scss"
+import { SIGN, VIEWBOX, drawGate } from "./archiveGateDrawing"
 // @ts-ignore
 import script from "./scripts/homeArticles.inline"
 // @ts-ignore
-import archiveScript from "./scripts/archiveChest.inline"
+import archiveScript from "./scripts/archiveGate.inline"
 
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
-// Everything written before this article is packed away in the archive chest.
+// Everything written before this article is kept behind the archive gate.
 const archiveCutoffSlug = "Swift-Student-Challenge-2025"
 const articlesTitle: Record<SiteLang, string> = {
   en: "Articles",
@@ -182,30 +183,32 @@ const Excerpt = ({ summary }: { summary: string }) => (
   <div class="article-excerpt">{renderSummary(summary)}</div>
 )
 
-// A small wooden chest built from CSS 3D faces. Opening it swings the lid back on its hinge
-// and the archived articles fly out of it as paper slips (see archiveChest.inline.ts).
-const ChestBox = ({ part }: { part: "body" | "lid" }) => (
-  <span class={`chest-${part}`}>
-    {["front", "back", "left", "right", part === "body" ? "bottom" : "top"].map((face) => (
-      <span class={`chest-face chest-${part}-${face}`} />
-    ))}
-    {part === "body" ? (
-      <>
-        {["front", "back", "left", "right", "floor"].map((face) => (
-          <span class={`chest-face chest-inner chest-inner-${face}`} />
-        ))}
-        {["front", "back", "left", "right"].map((side) => (
-          <span class={`chest-face chest-rim chest-rim-${side}`} />
-        ))}
-        <span class="chest-glow" />
-      </>
-    ) : (
-      <span class="chest-face chest-lid-under" />
-    )}
-  </span>
+// A line drawing of an old door in a garden wall, overgrown with ivy (see
+// archiveGateDrawing.ts). Hovering it parts the ivy and eases the door open a crack; opening
+// it swings the door wide and sends the archived articles out as paper slips (see
+// archiveGate.inline.ts).
+const GateDrawing = () => (
+  <svg
+    class="gate-art"
+    viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`}
+    aria-hidden="true"
+    focusable="false"
+    dangerouslySetInnerHTML={{ __html: drawGate() }}
+  />
 )
 
-const ArchiveChest = ({
+// Where the lintel's panel sits in the drawing, as a box over the SVG (in percent, so it
+// scales with the drawing).
+const pct = (n: number) => `${(n * 100).toFixed(3)}%`
+const signStyle = [
+  `left: ${pct((SIGN.x - SIGN.w / 2 - VIEWBOX.x) / VIEWBOX.w)}`,
+  `top: ${pct((SIGN.y - SIGN.h / 2 - VIEWBOX.y) / VIEWBOX.h)}`,
+  `width: ${pct(SIGN.w / VIEWBOX.w)}`,
+  `height: ${pct(SIGN.h / VIEWBOX.h)}`,
+  `transform: rotate(${SIGN.angle}deg)`,
+].join("; ")
+
+const ArchiveGate = ({
   articles,
   hrefFor,
   dateFor,
@@ -216,30 +219,28 @@ const ArchiveChest = ({
 }) => {
   return (
     <section class="article-archive" data-archive>
-      <h2 class="article-year-heading">
-        <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
-      </h2>
       <div class="archive-head">
+        {/* The section's title, carved in the lintel over the door: real heading text laid
+            over the drawn panel, so it stays a heading and translates. */}
+        <h2 class="archive-sign" style={signStyle}>
+          <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
+        </h2>
         <button
           type="button"
-          class="archive-chest"
+          class="archive-gate"
           aria-expanded="false"
           aria-controls="article-archive-list"
-          data-archive-chest
+          data-archive-gate
           {...localizedAttrs({
             "aria-label": {
-              en: "Archive chest",
-              ja: "アーカイブの宝箱",
-              zh: "封存寶箱",
-              pt: "Baú do arquivo",
+              en: "Archive gate",
+              ja: "アーカイブの門",
+              zh: "封存之門",
+              pt: "Portão do arquivo",
             },
           })}
         >
-          <span class="chest" data-chest>
-            <span class="chest-shadow" />
-            <ChestBox part="body" />
-            <ChestBox part="lid" />
-          </span>
+          <GateDrawing />
         </button>
       </div>
       <ol id="article-archive-list" class="archive-list" data-archive-list hidden>
@@ -430,7 +431,7 @@ export default (() => {
           </section>
         ))}
         {archivedArticles.length > 0 && (
-          <ArchiveChest
+          <ArchiveGate
             articles={archivedArticles}
             hrefFor={(page) => resolveRelative(fileData.slug!, page.slug!)}
             dateFor={(page) => getDate(cfg, page)}

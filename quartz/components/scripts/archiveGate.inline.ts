@@ -1,11 +1,15 @@
-// Opens and closes the archive chest on the Articles page.
+// Opens and closes the archive gate on the Articles page.
+//
+// The gate's own movement (doors swinging, bamboo stirring) is plain CSS keyed off the
+// button's aria-expanded, :hover and :focus-visible (see archiveGate.scss). This script
+// toggles that state and flies the paper slips through the doorway.
 //
 // The slips are ordinary list items laid out by CSS. To make them look like they come out of
-// the chest, each one is animated FROM the chest's mouth TO the place CSS already gave it
-// (the FLIP technique: measure the final spot, then play the move toward it). Closing plays
-// the same arc backwards before the list is hidden and the lid shuts.
+// the gate, each one is animated FROM the doorway TO the place CSS already gave it (the FLIP
+// technique: measure the final spot, then play the move toward it). Closing plays the same
+// arc backwards before the list is hidden and the doors close.
 
-const LID_DELAY = 220 // let the lid start swinging before the first slip leaves
+const DOOR_DELAY = 260 // let the doors start to swing before the first slip leaves
 const STAGGER = 55
 const RISE = 70 // how high a slip arcs above the straight line on its way out
 const SCROLL_MS = 850
@@ -13,10 +17,10 @@ const SCROLL_MS = 850
 // The scroll on open uses the same curve as the list collapsing on close.
 const EASE = "cubic-bezier(.45,0,.4,1)"
 
-// The chest remembers being open for the rest of the tab's session, so reading an archived
+// The gate remembers being open for the rest of the tab's session, so reading an archived
 // article and coming back finds it still open. sessionStorage can throw (private mode,
-// blocked storage), in which case the chest simply starts closed.
-const STORAGE_KEY = "archive-chest"
+// blocked storage), in which case the gate simply starts closed.
+const STORAGE_KEY = "archive-gate"
 type Saved = { open: boolean; y?: number }
 const load = (): Saved => {
   try {
@@ -41,22 +45,22 @@ window.addEventListener("popstate", () => {
 document.addEventListener("nav", () => {
   const returning = cameBack
   cameBack = false
-  const button = document.querySelector<HTMLButtonElement>("[data-archive-chest]")
+  const button = document.querySelector<HTMLButtonElement>("[data-archive-gate]")
   const list = document.querySelector<HTMLOListElement>("[data-archive-list]")
-  const chest = button?.querySelector<HTMLElement>("[data-chest]")
-  if (!button || !list || !chest) return
+  const doorway = button?.querySelector<SVGElement>("[data-gate-mouth]")
+  if (!button || !list || !doorway) return
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const items = () => Array.from(list.children) as HTMLElement[]
+  const isOpen = () => button.getAttribute("aria-expanded") === "true"
   let running: Animation[] = []
-  let thudTimer = 0
 
   const stopRunning = () => {
     running.forEach((animation) => animation.cancel())
     running = []
   }
 
-  // Masonry (see .archive-list[data-masonry] in archiveChest.scss): each slip spans one 1px
+  // Masonry (see .archive-list[data-masonry] in archiveGate.scss): each slip spans one 1px
   // grid row per pixel of its height plus the gap, so it packs under the shorter column. The
   // slips stay in date order in the DOM, so Tab and screen readers still read them in order.
   // Only measurable while the list is shown; open() and the restore below call it right after
@@ -76,10 +80,11 @@ document.addEventListener("nav", () => {
     if (item.firstElementChild) resizes.observe(item.firstElementChild)
   }
 
-  // The point just above the open chest that every slip leaves from and returns to.
+  // The middle of the doorway, which every slip leaves from and returns to. The drawing
+  // marks it with a tiny invisible circle.
   const mouth = () => {
-    const box = chest.getBoundingClientRect()
-    return { x: box.left + box.width / 2, y: box.top - 6 }
+    const box = doorway.getBoundingClientRect()
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
   }
 
   const path = (item: HTMLElement, index: number) => {
@@ -89,19 +94,19 @@ document.addEventListener("nav", () => {
     const dy = from.y - (box.top + box.height / 2)
     const spin = index % 2 ? 14 : -14
     return {
-      chest: `translate(${dx}px, ${dy}px) scale(0.12) rotate(${spin}deg)`,
+      gate: `translate(${dx}px, ${dy}px) scale(0.12) rotate(${spin}deg)`,
       arc: `translate(${dx * 0.45}px, ${dy * 0.45 - RISE}px) scale(0.72) rotate(${-spin / 2}deg)`,
     }
   }
 
-  // Bring the opened chest and its slips into view: scroll down until the Archive heading
+  // Bring the opened gate and its slips into view: scroll down until the Archive heading
   // reaches the top (minus its scroll-margin), but never scroll up.
   //
   // The page jumps to the final position at once, and the content column and footer are
   // shifted back down by the same distance so nothing visibly moves; that shift is then
   // animated away. It looks like a smooth scroll, but runs as a Web Animation on the
   // browser's compositor thread, so it stays smooth while the main thread is busy starting
-  // the lid and slip animations (a frame-by-frame scrollTo stalled there and then jumped).
+  // the slip animations (a frame-by-frame scrollTo stalled there and then jumped).
   // The sticky rail/toolbar sits outside these elements and stays put.
   const section = button.closest<HTMLElement>("[data-archive]")
   let glide: Animation[] = []
@@ -146,8 +151,6 @@ document.addEventListener("nav", () => {
 
   const open = () => {
     stopRunning()
-    window.clearTimeout(thudTimer)
-    chest.removeAttribute("data-thud")
     button.setAttribute("aria-expanded", "true")
     // Showing the list pushes everything below it down. If the browser's scroll anchor is the
     // footer (it is after a close leaves the page scrolled to the bottom), scroll anchoring
@@ -164,7 +167,7 @@ document.addEventListener("nav", () => {
 
     const slips = items()
     running = slips.map((item, i) => {
-      const { chest: start, arc } = path(item, i)
+      const { gate: start, arc } = path(item, i)
       return item.animate(
         [
           { transform: start, opacity: 0 },
@@ -175,7 +178,7 @@ document.addEventListener("nav", () => {
         ],
         {
           duration: 720,
-          delay: LID_DELAY + i * STAGGER,
+          delay: DOOR_DELAY + i * STAGGER,
           easing: "cubic-bezier(.22,.85,.3,1)",
           fill: "backwards",
         },
@@ -183,15 +186,11 @@ document.addEventListener("nav", () => {
     })
   }
 
+  // Closing the doors is just the state change; CSS swings them shut.
   const shut = () => {
     button.setAttribute("aria-expanded", "false")
     list.hidden = true
     save({ open: false })
-    if (reduceMotion.matches) return
-    // Settle the chest once the lid lands.
-    thudTimer = window.setTimeout(() => {
-      chest.setAttribute("data-thud", "")
-    }, 520)
   }
 
   const close = () => {
@@ -201,7 +200,7 @@ document.addEventListener("nav", () => {
 
     const slips = items()
     running = slips.map((item, i) => {
-      const { chest: end, arc } = path(item, i)
+      const { gate: end, arc } = path(item, i)
       // The last slip out goes back in first.
       const order = slips.length - 1 - i
       return item.animate(
@@ -240,61 +239,36 @@ document.addEventListener("nav", () => {
   }
 
   const toggle = () => {
-    if (button.getAttribute("aria-expanded") === "true") close()
+    if (isOpen()) close()
     else open()
   }
 
-  const onAnimationEnd = (event: AnimationEvent) => {
-    if (event.target === chest) chest.removeAttribute("data-thud")
-  }
-
-  // A slight lean toward the mouse, so the chest feels like an object on the desk.
-  const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType !== "mouse" || reduceMotion.matches) return
-    const stage = chest.parentElement!.getBoundingClientRect()
-    const px = (event.clientX - stage.left) / stage.width - 0.5
-    const py = (event.clientY - stage.top) / stage.height - 0.5
-    chest.style.setProperty("--chest-ry", `${(-32 + px * 14).toFixed(2)}deg`)
-    chest.style.setProperty("--chest-rx", `${(-22 - py * 8).toFixed(2)}deg`)
-  }
-  const onPointerLeave = () => {
-    chest.style.removeProperty("--chest-ry")
-    chest.style.removeProperty("--chest-rx")
-  }
-
-  // Restore a chest left open: show it already open, skipping the lid swing and the flight.
+  // Restore a gate left open: show it already open, skipping the swing and the flight.
   const saved = load()
   if (saved.open) {
-    chest.setAttribute("data-instant", "")
+    button.setAttribute("data-instant", "")
     button.setAttribute("aria-expanded", "true")
     list.hidden = false
     layout()
     if (returning && typeof saved.y === "number") {
       window.scrollTo({ top: saved.y, behavior: "instant" })
     }
-    requestAnimationFrame(() => requestAnimationFrame(() => chest.removeAttribute("data-instant")))
+    requestAnimationFrame(() => requestAnimationFrame(() => button.removeAttribute("data-instant")))
   }
 
-  // Leaving the page with the chest open: remember where we were for the way back.
+  // Leaving the page with the gate open: remember where we were for the way back.
   const onPrenav = () => {
-    if (button.getAttribute("aria-expanded") === "true") save({ open: true, y: window.scrollY })
+    if (isOpen()) save({ open: true, y: window.scrollY })
   }
 
   button.addEventListener("click", toggle)
   document.addEventListener("prenav", onPrenav)
-  button.addEventListener("pointermove", onPointerMove)
-  button.addEventListener("pointerleave", onPointerLeave)
-  chest.addEventListener("animationend", onAnimationEnd)
 
   window.addCleanup(() => {
     resizes.disconnect()
     stopRunning()
     stopScroll()
-    window.clearTimeout(thudTimer)
     button.removeEventListener("click", toggle)
     document.removeEventListener("prenav", onPrenav)
-    button.removeEventListener("pointermove", onPointerMove)
-    button.removeEventListener("pointerleave", onPointerLeave)
-    chest.removeEventListener("animationend", onAnimationEnd)
   })
 })
