@@ -28,13 +28,13 @@ export const defaultContentPageLayout: PageLayout = {
     }),
     Component.ConditionalRender({
       component: Component.HomeArticles(),
-      condition: (props) => props.fileData.slug === "articles",
+      condition: (props) => ["articles", "archive"].includes(props.fileData.slug!),
     }),
     Component.ConditionalRender({
       component: Component.Graph({
         modalOnly: true,
         globalGraph: {
-          removeSlugs: ["index", "about", "articles"],
+          removeSlugs: ["index", "about", "articles", "archive"],
           repelForce: 0.65,
           centerForce: 0.45,
           linkDistance: 38,

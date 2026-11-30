@@ -1,7 +1,7 @@
 @use "../../styles/variables.scss" as *;
 
-// The archive gate: an old door in a garden wall, overgrown with ivy (archiveGateDrawing.ts),
-// and the paper slips that come out of it.
+// The archive gate: an old door in a garden wall, overgrown with ivy (archiveGateDrawing.ts).
+// Tapping it swings the door open and goes through to the Archive page.
 
 // While the archive is folded, the page ends with the cue alone: the footer's copyright is
 // left out and returns with the door. Only this page has the archive, so other pages keep
@@ -154,6 +154,12 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   border-radius: 6px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  &,
+  &:visited,
+  &:hover {
+    color: var(--dark);
+    background: none;
+  }
   &:focus-visible {
     outline: 2px solid var(--tertiary);
     outline-offset: 6px;
@@ -218,9 +224,6 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   stop-color: var(--gate-lamp);
   stop-opacity: 0;
 }
-.gate-mouth {
-  fill: none;
-}
 
 // The moving parts. The door turns on its left-hand hinges; seen straight on, a door turning
 // on a vertical hinge just gets narrower toward it, so scaleX from the hinge draws it. Each
@@ -266,15 +269,15 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   }
 }
 @media (hover: hover) {
-  .archive-gate[aria-expanded="false"]:hover {
+  .archive-gate:not([data-open]):hover {
     @include gate-ajar;
   }
 }
-.archive-gate[aria-expanded="false"]:focus-visible {
+.archive-gate:not([data-open]):focus-visible {
   @include gate-ajar;
 }
-// Open: the ivy pulled well back and the door swung wide.
-.archive-gate[aria-expanded="true"] {
+// Going through: the ivy pulled well back and the door swung wide.
+.archive-gate[data-open] {
   & .gate-door {
     transform: scaleX(0.07);
     transition-duration: 0.8s;
@@ -297,141 +300,6 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   }
 }
 
-// Restoring a gate that was left open shows it open straight away, without the swing.
-.archive-gate[data-instant] * {
-  transition: none !important;
-}
-
-// ---------- Paper slips ----------
-
-.archive-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  // Each slip is as tall as its own title, not its row-mate's: a one-line title next to a
-  // two-line one stays short instead of stretching to match.
-  align-items: start;
-  gap: 1.25rem;
-  margin: 1.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  &[hidden] {
-    display: none;
-  }
-  // Masonry: once archiveGate.inline.ts has measured the slips, the rows shrink to 1px and
-  // each slip spans as many rows as its own height (plus the gap). Every slip then drops into
-  // whichever column is shorter, so a one-line title never waits beside a two-line one.
-  // Without the script the plain grid above still works, just with uneven gaps.
-  &[data-masonry] {
-    grid-auto-rows: 1px;
-    row-gap: 0;
-  }
-}
-.archive-item {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-}
-// Plain cards in the site's own colours: near-white on the light theme, near-black on the
-// dark one, each slightly tilted so the pile looks hand-placed.
-// The link is a plain, untransformed box: it alone decides hover and clicks, so its edges
-// never move under the pointer. The card inside it carries the tilt and the hover lift;
-// if the link itself moved, a pointer resting on its edge would fall off and back on,
-// flickering between hovered and not.
-.archive-slip {
-  display: block;
-  font-weight: inherit;
-  border-radius: 8px;
-  -webkit-tap-highlight-color: transparent;
-  &,
-  &:visited,
-  &:hover {
-    color: var(--dark);
-    background: none;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--tertiary);
-    outline-offset: 3px;
-  }
-}
-// Plain cards in the site's own colours, each slightly tilted so the pile looks hand-placed.
-// Both themes set the card a step away from the page: a light grey on the near-white light
-// theme, near-black on the dark one. (A white card on the light page barely shows.)
-.archive-slip-card {
-  --card-bg: color-mix(in srgb, var(--lightgray) 55%, var(--light));
-  --card-border: color-mix(in srgb, var(--gray) 40%, var(--lightgray));
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  box-sizing: border-box;
-  padding: 1rem 1.15rem 1.1rem;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.22);
-  transform: rotate(var(--slip-tilt, 0deg));
-  transition:
-    transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1),
-    box-shadow 0.25s ease;
-}
-:root[saved-theme="dark"] .archive-slip-card {
-  --card-bg: color-mix(in srgb, var(--light) 45%, black);
-  --card-border: var(--lightgray);
-  box-shadow: 0 3px 8px -6px rgba(0, 0, 0, 0.5);
-}
-:root[saved-theme="dark"] .archive-slip-tag {
-  color: var(--gray);
-}
-@media (hover: hover) {
-  .archive-slip:hover .archive-slip-card {
-    transform: rotate(0deg) translateY(-2px);
-    box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.26);
-  }
-  :root[saved-theme="dark"] .archive-slip:hover .archive-slip-card {
-    box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
-  }
-}
-.archive-slip-meta {
-  display: flex;
-  gap: 0.45rem;
-  color: color-mix(in srgb, var(--darkgray) 72%, var(--gray) 28%);
-  font-family: var(--headerFont);
-  font-size: 0.64rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.065em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  & time {
-    color: inherit;
-  }
-}
-.archive-slip-tag {
-  // On the light theme's grey card, plain --gray is too faint to read.
-  color: color-mix(in srgb, var(--gray) 55%, var(--darkgray));
-  &::before {
-    content: "·";
-    margin-right: 0.45rem;
-  }
-}
-.archive-slip-title {
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-size: 1.35rem;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-// The article's description, as in the main list, a little smaller to suit the card.
-.archive-slip-excerpt {
-  margin-top: 0.15rem;
-  color: var(--darkgray);
-  font-size: 0.8rem;
-  line-height: 1.55;
-  & > p {
-    margin: 0;
-    color: inherit;
-  }
-}
-
 // Where the floating toolbar sits across the top of the screen (below the desktop
 // breakpoint), the cue would show in the strip above it at the end of the page. The open
 // scene reaches 4.5rem higher, past the cue, and its padding grows by the same amount so
@@ -445,7 +313,7 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   }
 }
 
-// Phones: a smaller gate and a single column of slips.
+// Phones: a smaller gate.
 @media all and (max-width: 620px) {
   .article-archive {
     margin-top: 2rem;
@@ -457,10 +325,6 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   .archive-head {
     width: 100%;
   }
-  .archive-list {
-    grid-template-columns: 1fr;
-    margin-top: 1.25rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -470,8 +334,7 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   .gate-door-face,
   .archive-cue,
   .archive-cue-chevron,
-  .archive-head,
-  .archive-slip-card {
+  .archive-head {
     transition: none !important;
   }
 }

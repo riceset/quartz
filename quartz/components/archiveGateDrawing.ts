@@ -8,17 +8,14 @@
 // Every line is a plain SVG stroke of one even weight (set in archiveGate.scss with
 // vector-effect: non-scaling-stroke, so lines keep the same width at any size and while the
 // door swings), and shapes are filled with the page colour. Hovering parts the ivy, eases
-// the door open a crack and brightens the light beyond; opening swings the door wide and the
-// archived articles come out through it (see archiveGate.inline.ts). The parts that move are
+// the door open a crack and brightens the light beyond; a tap swings the door wide and goes
+// through to the Archive page (see archiveGate.inline.ts). The parts that move are
 // their own groups, animated with CSS transforms.
 
 type P = [number, number] // a point in the SVG viewBox
 
 // No wall outline is drawn: the page itself is the wall the door is set in.
 export const VIEWBOX = { x: 0, y: 14, w: 120, h: 78 }
-
-// Where the slips leave from: the middle of the doorway.
-export const MOUTH: P = [60, 58]
 
 const GROUND = 88
 const DOOR = { x0: 43, x1: 77, y0: 29.5, y1: 86 }
@@ -493,7 +490,6 @@ export function drawGate(): string {
     group("gate-wall", wall()) +
     group("gate-doorway-group", doorway()) +
     group("gate-beyond", beyond(), ` clip-path="url(#gate-doorway)"`) +
-    `<circle class="gate-mouth" data-gate-mouth cx="${MOUTH[0]}" cy="${MOUTH[1]}" r="0.5"/>` +
     group("gate-door", door()) +
     group("gate-ivy gate-ivy-left", ivyLeft) +
     group("gate-ivy gate-ivy-right", ivyRight) +
