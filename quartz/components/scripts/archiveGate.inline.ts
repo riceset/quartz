@@ -5,11 +5,8 @@
 // door from the cue above it, and on a tap swings the door open before going through it to
 // the Archive page (the door is an ordinary link to it, so without scripts it still works).
 
-const SCROLL_MS = 850
 // Long enough to see the door swing wide (its transition is 0.8s) before the page changes.
 const ENTER_MS = 650
-
-const EASE = "cubic-bezier(.45,0,.4,1)"
 
 // Going through the door is remembered for the rest of the tab's session, so coming back
 // from the Archive finds the door still in view, where it was. sessionStorage can throw
@@ -58,30 +55,30 @@ document.addEventListener("nav", () => {
     cue?.setAttribute("aria-expanded", "false")
   }
 
-  let glide: Animation[] = []
+  // All scrolling is the browser's own (one smooth scroll, or a jump with reduced motion), so
+  // on phones it follows the toolbar and the page's real height. (Faking it by sliding the
+  // content with a transform after a jump stuttered and left ghost frames on iOS Safari.)
+  const scrollMode = (): ScrollBehavior => (reduceMotion.matches ? "instant" : "smooth")
+  // Resolves once the page has stopped scrolling (a few frames in a row with no movement),
+  // or after a second at most, whichever comes first.
+  let waiting = 0
+  const scrollSettled = () =>
+    new Promise<void>((resolve) => {
+      const id = ++waiting
+      let last = window.scrollY
+      let still = 0
+      const started = performance.now()
+      const tick = () => {
+        if (id !== waiting) return
+        still = window.scrollY === last ? still + 1 : 0
+        last = window.scrollY
+        if (still >= 3 || performance.now() - started > 1000) resolve()
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
   const stopScroll = () => {
-    glide.forEach((animation) => animation.cancel())
-    glide = []
-  }
-  // Smooth out a jump the page has just made: content that has just moved up by `distance`
-  // pixels (negative: down) is shifted back to where it was and slid into place as a Web
-  // Animation, on the compositor, so it stays smooth while the main thread is busy.
-  // `then` runs once the slide has finished (not if it is cancelled).
-  const glideBy = (distance: number, then?: () => void) => {
-    stopScroll()
-    if (reduceMotion.matches || Math.abs(distance) < 1) return then?.()
-    const movers = document.querySelectorAll<HTMLElement>(
-      "#quartz-body > .center, #quartz-body > footer",
-    )
-    glide = Array.from(movers, (element) =>
-      element.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
-        duration: SCROLL_MS,
-        easing: EASE,
-      }),
-    )
-    Promise.all(glide.map((animation) => animation.finished))
-      .then(() => then?.())
-      .catch(() => {})
+    waiting++
   }
 
   // Coming back (browser back/forward) from the Archive: show the door already in view,
@@ -94,37 +91,47 @@ document.addEventListener("nav", () => {
   }
 
   // The cue after the last article toggles the scene. Folded, a tap reveals it (the drawing
-  // fades in) and glides to the very end of the page, where the door sits in the middle of
-  // the screen (a plain jump with reduced motion); revealed, a tap folds it away.
+  // fades in) and scrolls to the very end of the page, where the door sits in the middle of
+  // the screen; revealed, a tap folds it away.
   const onCue = (event: MouseEvent) => {
     // Handled here entirely: kept from the page router too, which would otherwise add
     // #archive to the address, and a reload would then reveal the scene again.
     event.preventDefault()
     event.stopPropagation()
-    if (!cue) return
-    // Both ways the page jumps at once and glideBy() turns the jump into a smooth slide: a
-    // smooth scroll would stutter here, competing with the layout change and the fade-in.
+    stopScroll()
     if (section.hasAttribute("data-revealed")) {
-      // Folding shortens the page: keep the cue where it is on screen, and if the browser
-      // has to pull the page up (at its end), slide that too.
-      const before = cue.getBoundingClientRect().top
+      // Folding shortens the page. Near its end the browser would have to jump up to the new
+      // end, so first scroll smoothly to where that end will be, then fold: nothing moves.
+      // Where the folded page will end is measured by folding and unfolding within the same
+      // frame, before anything is painted. The page's height is held meanwhile (the body
+      // still shrinks, and that is what is measured): if the page itself got shorter, even
+      // for that instant, the browser would pull the scroll position up with it. Scroll
+      // anchoring is off for the same instant too, or the browser would scroll to keep the
+      // folded-away door "in place" (it is put back next frame).
+      const root = document.documentElement
+      root.style.overflowAnchor = "none"
+      requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"))
+      root.style.minHeight = `${root.scrollHeight}px`
       fold()
-      window.scrollTo({
-        top: window.scrollY + (cue.getBoundingClientRect().top - before),
-        behavior: "instant",
+      const foldedEnd = Math.round(
+        document.body.getBoundingClientRect().height - window.innerHeight,
+      )
+      reveal("restored")
+      root.style.removeProperty("min-height")
+      if (window.scrollY <= foldedEnd) return fold()
+      window.scrollTo({ top: foldedEnd, behavior: scrollMode() })
+      const settled = scrollSettled()
+      const id = waiting
+      settled.then(() => {
+        // Not if another tap has taken over meanwhile.
+        if (id === waiting) fold()
       })
-      glideBy(before - cue.getBoundingClientRect().top)
       return
     }
     reveal("now")
-    const end = () => document.documentElement.scrollHeight - window.innerHeight
-    const from = window.scrollY
-    window.scrollTo({ top: end(), behavior: "instant" })
-    // While the content slides, some browsers measure the page a few pixels short and pull
-    // the scroll position up with it; once the slide is over, finish the last stretch.
-    glideBy(window.scrollY - from, () => {
-      if (end() - window.scrollY > 1) window.scrollTo({ top: end(), behavior: "smooth" })
-    })
+    // Past the end on purpose: the browser stops at the page's real end, whatever its
+    // toolbar is doing, so this is a single scroll that never falls short.
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollMode() })
   }
 
   // Tapping the door swings it open, then goes through to the Archive. Modifier clicks
