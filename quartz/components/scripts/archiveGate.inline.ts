@@ -1,32 +1,26 @@
-// Opens and closes the archive gate on the Articles page.
+// The archive door at the end of the Articles page.
 //
-// The gate's own movement (doors swinging, bamboo stirring) is plain CSS keyed off the
-// button's aria-expanded, :hover and :focus-visible (see archiveGate.scss). This script
-// toggles that state and flies the paper slips through the doorway.
-//
-// The slips are ordinary list items laid out by CSS. To make them look like they come out of
-// the gate, each one is animated FROM the doorway TO the place CSS already gave it (the FLIP
-// technique: measure the final spot, then play the move toward it). Closing plays the same
-// arc backwards before the list is hidden and the doors close.
+// The door's own movement (ivy parting, door swinging) is plain CSS keyed off the link's
+// data-open, :hover and :focus-visible (see archiveGate.scss). This script reveals the
+// door from the cue above it, and on a tap swings the door open before going through it to
+// the Archive page (the door is an ordinary link to it, so without scripts it still works).
 
-const DOOR_DELAY = 260 // let the doors start to swing before the first slip leaves
-const STAGGER = 55
-const RISE = 70 // how high a slip arcs above the straight line on its way out
 const SCROLL_MS = 850
+// Long enough to see the door swing wide (its transition is 0.8s) before the page changes.
+const ENTER_MS = 650
 
-// The scroll on open uses the same curve as the list collapsing on close.
 const EASE = "cubic-bezier(.45,0,.4,1)"
 
-// The gate remembers being open for the rest of the tab's session, so reading an archived
-// article and coming back finds it still open. sessionStorage can throw (private mode,
-// blocked storage), in which case the gate simply starts closed.
+// Going through the door is remembered for the rest of the tab's session, so coming back
+// from the Archive finds the door still in view, where it was. sessionStorage can throw
+// (private mode, blocked storage), in which case the page simply starts folded.
 const STORAGE_KEY = "archive-gate"
-type Saved = { open: boolean; y?: number }
+type Saved = { revealed: boolean; y?: number }
 const load = (): Saved => {
   try {
     return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "") as Saved
   } catch {
-    return { open: false }
+    return { revealed: false }
   }
 }
 const save = (state: Saved) => {
@@ -45,83 +39,25 @@ window.addEventListener("popstate", () => {
 document.addEventListener("nav", () => {
   const returning = cameBack
   cameBack = false
-  const button = document.querySelector<HTMLButtonElement>("[data-archive-gate]")
-  const list = document.querySelector<HTMLOListElement>("[data-archive-list]")
-  const doorway = button?.querySelector<SVGElement>("[data-gate-mouth]")
-  if (!button || !list || !doorway) return
+  const door = document.querySelector<HTMLAnchorElement>("[data-archive-gate]")
+  const section = door?.closest<HTMLElement>("[data-archive]")
+  const cue = document.querySelector<HTMLAnchorElement>("[data-archive-cue]")
+  if (!door || !section) return
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
-  const items = () => Array.from(list.children) as HTMLElement[]
-  const isOpen = () => button.getAttribute("aria-expanded") === "true"
-  const section = button.closest<HTMLElement>("[data-archive]")
+
   // Reveal the archive scene (hidden until the cue is tapped; see archiveGate.scss). "now"
-  // fades the drawing in; "restored" shows it straight away. Not remembered: a reload or a
-  // fresh visit starts folded again.
-  const cue = document.querySelector<HTMLAnchorElement>("[data-archive-cue]")
+  // fades the drawing in; "restored" shows it straight away.
   const reveal = (how: "now" | "restored") => {
-    if (!section || section.hasAttribute("data-revealed")) return
+    if (section.hasAttribute("data-revealed")) return
     section.setAttribute("data-revealed", how)
     cue?.setAttribute("aria-expanded", "true")
   }
-  // Fold it away again (closing the gate first if it is open).
   const fold = () => {
-    if (!section) return
-    if (isOpen()) {
-      stopRunning()
-      stopScroll()
-      shut()
-    }
     section.removeAttribute("data-revealed")
     cue?.setAttribute("aria-expanded", "false")
   }
-  let running: Animation[] = []
 
-  const stopRunning = () => {
-    running.forEach((animation) => animation.cancel())
-    running = []
-  }
-
-  // Masonry (see .archive-list[data-masonry] in archiveGate.scss): each slip spans one 1px
-  // grid row per pixel of its height plus the gap, so it packs under the shorter column. The
-  // slips stay in date order in the DOM, so Tab and screen readers still read them in order.
-  // Only measurable while the list is shown; open() and the restore below call it right after
-  // un-hiding, before the slips' flight paths are measured.
-  const layout = () => {
-    if (list.hidden) return
-    const gap = parseFloat(getComputedStyle(list).columnGap) || 0
-    list.setAttribute("data-masonry", "")
-    for (const item of items()) {
-      const slip = item.firstElementChild as HTMLElement | null
-      if (slip) item.style.gridRowEnd = `span ${Math.ceil(slip.offsetHeight + gap)}`
-    }
-  }
-  // A slip changes height when the window resizes or the title font finishes loading.
-  const resizes = new ResizeObserver(layout)
-  for (const item of items()) {
-    if (item.firstElementChild) resizes.observe(item.firstElementChild)
-  }
-
-  // The middle of the doorway, which every slip leaves from and returns to. The drawing
-  // marks it with a tiny invisible circle.
-  const mouth = () => {
-    const box = doorway.getBoundingClientRect()
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-  }
-
-  const path = (item: HTMLElement, index: number) => {
-    const from = mouth()
-    const box = item.getBoundingClientRect()
-    const dx = from.x - (box.left + box.width / 2)
-    const dy = from.y - (box.top + box.height / 2)
-    const spin = index % 2 ? 14 : -14
-    return {
-      gate: `translate(${dx}px, ${dy}px) scale(0.12) rotate(${spin}deg)`,
-      arc: `translate(${dx * 0.45}px, ${dy * 0.45 - RISE}px) scale(0.72) rotate(${-spin / 2}deg)`,
-    }
-  }
-
-  // Opening doesn't scroll: the door stays where it was tapped and the slips fly out of it
-  // into the list below. (The cue's reveal and fold glide the page, below.)
   let glide: Animation[] = []
   const stopScroll = () => {
     glide.forEach((animation) => animation.cancel())
@@ -147,168 +83,40 @@ document.addEventListener("nav", () => {
       .then(() => then?.())
       .catch(() => {})
   }
-  // On close, shrink the list's own box so the content below slides up instead of jumping.
-  // The slips keep their full layout throughout (the list doesn't clip), so their flight
-  // paths stay correct while the box changes size.
-  const collapse = (options: KeyframeAnimationOptions) =>
-    list.animate(
-      [
-        { height: `${list.offsetHeight}px`, marginTop: getComputedStyle(list).marginTop },
-        { height: "0px", marginTop: "0px" },
-      ],
-      options,
-    )
 
-  const open = () => {
-    stopRunning()
-    button.setAttribute("aria-expanded", "true")
-    // Showing the list pushes everything below it down. If the browser's scroll anchor is the
-    // footer (it is after a close leaves the page scrolled to the bottom), scroll anchoring
-    // would jump the page to keep the footer in place, moving the door. Turn anchoring off
-    // for this layout change and back on next frame, so the door stays still.
-    const root = document.documentElement
-    root.style.overflowAnchor = "none"
-    // The scene centres its contents, so the list appearing below the door (and later
-    // collapsing) would move the door. While open, pin it instead: align the scene's contents
-    // to the top and give the door a top margin that puts it exactly where centring had it.
-    // shut() undoes both once the list is gone, when centring puts the door back there.
-    const head = button.parentElement!
-    const pad = parseFloat(getComputedStyle(section!).paddingTop) || 0
-    head.style.marginTop = `${head.offsetTop - pad}px`
-    section!.style.justifyContent = "flex-start"
-    list.hidden = false
-    layout()
-    save({ open: true })
-    requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"))
-    if (reduceMotion.matches) return
-
-    const slips = items()
-    running = slips.map((item, i) => {
-      const { gate: start, arc } = path(item, i)
-      return item.animate(
-        [
-          { transform: start, opacity: 0 },
-          { opacity: 0, offset: 0.12 },
-          { opacity: 1, offset: 0.3 },
-          { transform: arc, offset: 0.55 },
-          { transform: "none", opacity: 1 },
-        ],
-        {
-          duration: 720,
-          delay: DOOR_DELAY + i * STAGGER,
-          easing: "cubic-bezier(.22,.85,.3,1)",
-          fill: "backwards",
-        },
-      )
-    })
-  }
-
-  // Closing the doors is just the state change; CSS swings them shut.
-  const shut = () => {
-    button.setAttribute("aria-expanded", "false")
-    list.hidden = true
-    // Without the list the door is centred again, where it was pinned while open.
-    button.parentElement?.style.removeProperty("margin-top")
-    section?.style.removeProperty("justify-content")
-    save({ open: false })
-  }
-
-  const close = () => {
-    stopRunning()
-    stopScroll()
-    if (reduceMotion.matches) return shut()
-
-    const slips = items()
-    running = slips.map((item, i) => {
-      const { gate: end, arc } = path(item, i)
-      // The last slip out goes back in first.
-      const order = slips.length - 1 - i
-      return item.animate(
-        [
-          { transform: "none", opacity: 1 },
-          { transform: arc, offset: 0.45 },
-          { opacity: 1, offset: 0.85 },
-          { transform: end, opacity: 0 },
-        ],
-        {
-          duration: 460,
-          delay: order * 28,
-          easing: "cubic-bezier(.5,0,.6,1)",
-          fill: "forwards",
-        },
-      )
-    })
-    running.push(
-      collapse({
-        duration: 460 + (slips.length - 1) * 28,
-        delay: 80,
-        easing: EASE,
-        fill: "forwards",
-      }),
-    )
-    const batch = running
-    Promise.all(batch.map((animation) => animation.finished))
-      .then(() => {
-        if (running !== batch) return
-        shut()
-        stopRunning()
-      })
-      .catch(() => {
-        // Cancelled by another click; that click has already taken over.
-      })
-  }
-
-  const toggle = () => {
-    if (isOpen()) close()
-    else open()
-  }
-
-  // Coming back (browser back/forward) to a gate left open: show it already open, skipping
-  // the swing and the flight. Any other arrival, a reload included, starts folded and closed.
+  // Coming back (browser back/forward) from the Archive: show the door already in view,
+  // closed, at the scroll position we left from. Any other arrival starts folded.
   const saved = load()
-  if (saved.open && !returning) save({ open: false })
-  if (location.hash === "#archive" || (saved.open && returning)) reveal("restored")
-  if (saved.open && returning) {
-    button.setAttribute("data-instant", "")
-    button.setAttribute("aria-expanded", "true")
-    list.hidden = false
-    layout()
-    if (returning && typeof saved.y === "number") {
-      window.scrollTo({ top: saved.y, behavior: "instant" })
-    }
-    requestAnimationFrame(() => requestAnimationFrame(() => button.removeAttribute("data-instant")))
+  if (!returning) save({ revealed: false })
+  if (location.hash === "#archive" || (saved.revealed && returning)) reveal("restored")
+  if (saved.revealed && returning && typeof saved.y === "number") {
+    window.scrollTo({ top: saved.y, behavior: "instant" })
   }
 
-  // Leaving the page with the gate open: remember where we were for the way back.
-  const onPrenav = () => {
-    if (isOpen()) save({ open: true, y: window.scrollY })
-  }
-
-  // The cue after the last article toggles the archive. Folded, a tap reveals the scene (the
-  // drawing fades in) and glides to the very end of the page, where the drawing sits in the
-  // middle of the screen (a plain jump with reduced motion); revealed, a tap folds it away.
+  // The cue after the last article toggles the scene. Folded, a tap reveals it (the drawing
+  // fades in) and glides to the very end of the page, where the door sits in the middle of
+  // the screen (a plain jump with reduced motion); revealed, a tap folds it away.
   const onCue = (event: MouseEvent) => {
     // Handled here entirely: kept from the page router too, which would otherwise add
     // #archive to the address, and a reload would then reveal the scene again.
     event.preventDefault()
     event.stopPropagation()
+    if (!cue) return
     // Both ways the page jumps at once and glideBy() turns the jump into a smooth slide: a
     // smooth scroll would stutter here, competing with the layout change and the fade-in.
-    if (section?.hasAttribute("data-revealed")) {
+    if (section.hasAttribute("data-revealed")) {
       // Folding shortens the page: keep the cue where it is on screen, and if the browser
       // has to pull the page up (at its end), slide that too.
-      const before = cue!.getBoundingClientRect().top
+      const before = cue.getBoundingClientRect().top
       fold()
       window.scrollTo({
-        top: window.scrollY + (cue!.getBoundingClientRect().top - before),
+        top: window.scrollY + (cue.getBoundingClientRect().top - before),
         behavior: "instant",
       })
-      glideBy(before - cue!.getBoundingClientRect().top)
+      glideBy(before - cue.getBoundingClientRect().top)
       return
     }
     reveal("now")
-    // Go all the way to the end of the page: the scene is sized so that there it fills the
-    // screen above the footer, with the gate in the middle (archiveGate.scss).
     const end = () => document.documentElement.scrollHeight - window.innerHeight
     const from = window.scrollY
     window.scrollTo({ top: end(), behavior: "instant" })
@@ -319,16 +127,29 @@ document.addEventListener("nav", () => {
     })
   }
 
-  button.addEventListener("click", toggle)
+  // Tapping the door swings it open, then goes through to the Archive. Modifier clicks
+  // (new tab, new window) are left to the browser.
+  let entering: number | undefined
+  const onDoor = (event: MouseEvent) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)
+      return
+    save({ revealed: true, y: window.scrollY })
+    if (reduceMotion.matches) return // the router follows the link straight away
+    event.preventDefault()
+    event.stopPropagation()
+    if (entering !== undefined) return
+    door.setAttribute("data-open", "")
+    const url = new URL(door.href)
+    entering = window.setTimeout(() => window.spaNavigate(url), ENTER_MS)
+  }
+
+  door.addEventListener("click", onDoor)
   cue?.addEventListener("click", onCue)
-  document.addEventListener("prenav", onPrenav)
 
   window.addCleanup(() => {
-    resizes.disconnect()
-    stopRunning()
     stopScroll()
-    button.removeEventListener("click", toggle)
+    window.clearTimeout(entering)
+    door.removeEventListener("click", onDoor)
     cue?.removeEventListener("click", onCue)
-    document.removeEventListener("prenav", onPrenav)
   })
 })

@@ -4,7 +4,7 @@ import remarkParse from "remark-parse"
 import remarkRehype from "remark-rehype"
 import { unified } from "unified"
 import { htmlToJsx } from "../util/jsx"
-import { FilePath, resolveRelative } from "../util/path"
+import { FilePath, FullSlug, resolveRelative } from "../util/path"
 import { unescapeHTML } from "../util/escape"
 import { getDate } from "./Date"
 import { byDateAndAlphabetical } from "./PageList"
@@ -21,13 +21,20 @@ import script from "./scripts/homeArticles.inline"
 import archiveScript from "./scripts/archiveGate.inline"
 
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
-// Everything written before this article is kept behind the archive gate.
+// Everything written before this article is kept behind the archive gate, on its own page.
 const archiveCutoffSlug = "Swift-Student-Challenge-2025"
+const archiveSlug = "archive"
 const articlesTitle: Record<SiteLang, string> = {
   en: "Articles",
   ja: "記事",
   zh: "文章",
   pt: "Artigos",
+}
+const archiveTitle: Record<SiteLang, string> = {
+  en: "Archive",
+  ja: "アーカイブ",
+  zh: "封存",
+  pt: "Arquivo",
 }
 // The index's own labels are translated; titles and summaries stay in English, like the
 // articles themselves, and a note says so.
@@ -45,7 +52,6 @@ const localizedDate =
       SiteLang,
       string
     >
-const archiveSlipDate = localizedDate(dateFormats({ month: "short", year: "numeric" }))
 const archiveDate = localizedDate(dateFormats({ month: "short", day: "numeric" }))
 
 const tagLabels: Record<string, Localized> = {
@@ -72,7 +78,7 @@ const undated: Localized = {
   pt: "Sem data",
 }
 // Section pages reached from the home splash; they host components, not writing.
-const sectionSlugs = new Set(["index", "about", "articles"])
+const sectionSlugs = new Set(["index", "about", "articles", archiveSlug])
 const summaryProcessor = unified()
   .use(remarkParse)
   .use(remarkMath)
@@ -184,9 +190,8 @@ const Excerpt = ({ summary }: { summary: string }) => (
 )
 
 // A line drawing of an old door in a garden wall, overgrown with ivy (see
-// archiveGateDrawing.ts). Hovering it parts the ivy and eases the door open a crack; opening
-// it swings the door wide and sends the archived articles out as paper slips (see
-// archiveGate.inline.ts).
+// archiveGateDrawing.ts). Hovering it parts the ivy and eases the door open a crack; tapping
+// it swings the door wide and goes through to the Archive page (see archiveGate.inline.ts).
 const GateDrawing = () => (
   <svg
     class="gate-art"
@@ -197,94 +202,112 @@ const GateDrawing = () => (
   />
 )
 
-const ArchiveGate = ({
+const ArchiveGate = ({ href }: { href: string }) => (
+  <section class="article-archive" id="archive" data-archive>
+    {/* Just after the last article: a handwritten "archive" with a chevron that reveals and
+        folds the door below it (archiveGate.inline.ts); the drawing starts hidden. Without
+        scripts, the #archive link reveals it via :target. */}
+    <a class="archive-cue" href="#archive" aria-expanded="false" data-archive-cue>
+      {/* "archive", handwritten (a drawing, so screen readers get the text beside it). */}
+      <svg class="archive-cue-word" viewBox={WORD_VIEWBOX} aria-hidden="true" focusable="false">
+        <g transform={WORD_SLANT}>
+          <path class="gate-line" d={WORD} />
+        </g>
+      </svg>
+      <span class="archive-cue-label">
+        <T text={archiveTitle} />
+      </span>
+      <svg class="archive-cue-chevron" viewBox="0 0 16 10" aria-hidden="true" focusable="false">
+        <path d="M2 2l6 6 6-6" />
+      </svg>
+    </a>
+    <div class="archive-head">
+      {/* The door is a link to the Archive page; the script swings it open first. */}
+      <a
+        class="archive-gate"
+        href={href}
+        data-archive-gate
+        {...localizedAttrs({
+          "aria-label": {
+            en: "Open the archive",
+            ja: "アーカイブを開く",
+            zh: "打開封存",
+            pt: "Abrir o arquivo",
+          },
+        })}
+      >
+        <GateDrawing />
+      </a>
+    </div>
+  </section>
+)
+
+// Articles grouped under a heading per year, newest first. Used by both the Articles page and
+// the Archive page.
+const ArticlesByYear = ({
   articles,
-  hrefFor,
-  dateFor,
+  props,
 }: {
   articles: QuartzPluginData[]
-  hrefFor: (page: QuartzPluginData) => string
-  dateFor: (page: QuartzPluginData) => Date | undefined
+  props: QuartzComponentProps
 }) => {
+  const { cfg, fileData } = props
+  const byYear = new Map<string, QuartzPluginData[]>()
+  for (const page of articles) {
+    const year = getDate(cfg, page)?.getFullYear().toString() ?? ""
+    const group = byYear.get(year)
+    if (group) group.push(page)
+    else byYear.set(year, [page])
+  }
   return (
-    <section class="article-archive" id="archive" data-archive>
-      {/* Just after the last article: a handwritten "archive" with a chevron that opens and folds
-          the archive below it (archiveGate.inline.ts); the drawing starts hidden. Without
-          scripts, the #archive link reveals it via :target. */}
-      <a class="archive-cue" href="#archive" aria-expanded="false" data-archive-cue>
-        {/* "archive", handwritten (a drawing, so screen readers get the text beside it). */}
-        <svg class="archive-cue-word" viewBox={WORD_VIEWBOX} aria-hidden="true" focusable="false">
-          <g transform={WORD_SLANT}>
-            <path class="gate-line" d={WORD} />
-          </g>
-        </svg>
-        <span class="archive-cue-label">
-          <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
-        </span>
-        <svg class="archive-cue-chevron" viewBox="0 0 16 10" aria-hidden="true" focusable="false">
-          <path d="M2 2l6 6 6-6" />
-        </svg>
-      </a>
-      <div class="archive-head">
-        {/* The section's heading. On screen the title is the word chalked on the wall in the
-            drawing; this keeps a real, translated heading for screen readers and search. */}
-        <h2 class="archive-title">
-          <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
-        </h2>
-        <button
-          type="button"
-          class="archive-gate"
-          aria-expanded="false"
-          aria-controls="article-archive-list"
-          data-archive-gate
-          {...localizedAttrs({
-            "aria-label": {
-              en: "Archive gate",
-              ja: "アーカイブの門",
-              zh: "封存之門",
-              pt: "Portão do arquivo",
-            },
-          })}
-        >
-          <GateDrawing />
-        </button>
-      </div>
-      <ol id="article-archive-list" class="archive-list" data-archive-list hidden>
-        {articles.map((page, i) => {
-          const title = page.frontmatter?.title ?? "Untitled"
-          const date = dateFor(page)
-          const tag = page.frontmatter?.tags?.[0]
-          // The same description the main list shows for each article.
-          const summary = getSummary(page, title)
-          // A fixed, uneven tilt per slip so the pile looks hand-placed but renders the same every build.
-          const tilt = (((i * 37) % 7) - 3) * 0.45
-          return (
-            <li class="archive-item" style={`--slip-tilt: ${tilt}deg`}>
-              <a class="archive-slip" href={hrefFor(page)}>
-                {/* The link stays still so hovering its edge is stable; only the card inside tilts and lifts. */}
-                <div class="archive-slip-card">
-                  <span class="archive-slip-meta">
-                    {date && (
-                      <time datetime={date.toISOString()}>
-                        <T text={archiveSlipDate(date)} />
-                      </time>
-                    )}
-                    {tag && (
-                      <span class="archive-slip-tag">
-                        <Tag tag={tag} />
-                      </span>
-                    )}
-                  </span>
-                  <span class="archive-slip-title">{title}</span>
-                  {summary && <div class="archive-slip-excerpt">{renderSummary(summary)}</div>}
-                </div>
-              </a>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
+    <>
+      {Array.from(byYear, ([year, pages]) => (
+        <section class="article-year" key={year}>
+          <h2 class="article-year-heading">{year ? year : <T text={undated} />}</h2>
+          <ol class="article-index">
+            {pages.map((page) => {
+              const title = page.frontmatter?.title ?? "Untitled"
+              const date = page.dates ? getDate(cfg, page) : null
+              const tag = page.frontmatter?.tags?.[0]
+              const summary = getSummary(page, title)
+              const href = resolveRelative(fileData.slug!, page.slug!)
+              return (
+                <li class="article-index-item">
+                  <article class="article-entry">
+                    <p class="article-entry-meta">
+                      {date && (
+                        <time datetime={date.toISOString()}>
+                          <T text={archiveDate(date)} />
+                        </time>
+                      )}
+                      {tag && (
+                        <span class="article-entry-tag">
+                          <Tag tag={tag} />
+                        </span>
+                      )}
+                    </p>
+                    <div class="article-entry-body">
+                      <h3 class="article-entry-title">
+                        <a href={href}>{title}</a>
+                      </h3>
+                      {summary && <Excerpt summary={summary} />}
+                    </div>
+                  </article>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ))}
+    </>
   )
+}
+
+const articlesNote: Localized = {
+  en: "",
+  ja: "記事は英語で書かれています",
+  zh: "文章以英文撰寫",
+  pt: "Artigos em inglês",
 }
 
 export default (() => {
@@ -305,12 +328,24 @@ export default (() => {
     }
     const archivedArticles = otherArticles.filter(isArchived)
     const currentArticles = otherArticles.filter((page) => !isArchived(page))
-    const articlesByYear = new Map<string, typeof currentArticles>()
-    for (const page of currentArticles) {
-      const year = getDate(cfg, page)?.getFullYear().toString() ?? ""
-      const group = articlesByYear.get(year)
-      if (group) group.push(page)
-      else articlesByYear.set(year, [page])
+
+    // The Archive page: just the archived articles, grouped by year like the main list.
+    if (fileData.slug === archiveSlug) {
+      if (archivedArticles.length === 0) return null
+      return (
+        <section class="home-articles home-archive" data-nosnippet="true">
+          <header class="home-articles-header">
+            <h1 class="home-articles-title">
+              <T text={archiveTitle} />
+            </h1>
+            <DocTitle text={archiveTitle} />
+          </header>
+          <p class="home-articles-note">
+            <T text={articlesNote} />
+          </p>
+          <ArticlesByYear articles={archivedArticles} props={props} />
+        </section>
+      )
     }
 
     const featuredTitle = featuredArticle?.frontmatter?.title ?? "Untitled"
@@ -357,14 +392,7 @@ export default (() => {
           </button>
         </header>
         <p class="home-articles-note">
-          <T
-            text={{
-              en: "",
-              ja: "記事は英語で書かれています",
-              zh: "文章以英文撰寫",
-              pt: "Artigos em inglês",
-            }}
-          />
+          <T text={articlesNote} />
         </p>
 
         {featuredArticle && (
@@ -401,50 +429,9 @@ export default (() => {
             </div>
           </article>
         )}
-        {Array.from(articlesByYear, ([year, articles]) => (
-          <section class="article-year" key={year}>
-            <h2 class="article-year-heading">{year ? year : <T text={undated} />}</h2>
-            <ol class="article-index">
-              {articles.map((page) => {
-                const title = page.frontmatter?.title ?? "Untitled"
-                const date = page.dates ? getDate(cfg, page) : null
-                const tag = page.frontmatter?.tags?.[0]
-                const summary = getSummary(page, title)
-                const href = resolveRelative(fileData.slug!, page.slug!)
-                return (
-                  <li class="article-index-item">
-                    <article class="article-entry">
-                      <p class="article-entry-meta">
-                        {date && (
-                          <time datetime={date.toISOString()}>
-                            <T text={archiveDate(date)} />
-                          </time>
-                        )}
-                        {tag && (
-                          <span class="article-entry-tag">
-                            <Tag tag={tag} />
-                          </span>
-                        )}
-                      </p>
-                      <div class="article-entry-body">
-                        <h3 class="article-entry-title">
-                          <a href={href}>{title}</a>
-                        </h3>
-                        {summary && <Excerpt summary={summary} />}
-                      </div>
-                    </article>
-                  </li>
-                )
-              })}
-            </ol>
-          </section>
-        ))}
+        <ArticlesByYear articles={currentArticles} props={props} />
         {archivedArticles.length > 0 && (
-          <ArchiveGate
-            articles={archivedArticles}
-            hrefFor={(page) => resolveRelative(fileData.slug!, page.slug!)}
-            dateFor={(page) => getDate(cfg, page)}
-          />
+          <ArchiveGate href={resolveRelative(fileData.slug!, archiveSlug as FullSlug)} />
         )}
       </section>
     )
