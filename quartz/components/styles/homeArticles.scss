@@ -79,14 +79,15 @@
   margin-bottom: 3.5rem;
 }
 // The photo spans the copy column from the meta line to the end of the summary;
-// it is taken out of flow so the text alone sets the row height.
+// it is taken out of flow so the text alone sets the row height. It tilts toward the
+// pointer; the shared layers are in tilt.scss.
 .article-featured-image {
-  position: relative;
+  --tilt-radius: 8px;
   display: block;
   min-height: 14rem;
   margin: 0;
-  overflow: hidden;
-  border-radius: 8px;
+}
+.article-featured-image-card {
   background: var(--lightgray);
   // Override the global img margin, which pushed the photo down inside its frame.
   & img {

@@ -1,0 +1,50 @@
+// Shared layers for photos that tilt toward the pointer (scripts/tilt.inline.ts).
+// The root keeps the layout box and catches the pointer without clipping, so the
+// shadow can spill past the photo; the card inside is what tilts and clips the image.
+// Each root sets --tilt-radius to its corner radius.
+[data-tilt] {
+  position: relative;
+  // Horizontal drags tilt the photo on touch screens; vertical ones still scroll.
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+// Hidden at rest; fades in and slides opposite the tilt while the card is lifted.
+.tilt-shadow {
+  position: absolute;
+  inset: 10% 7% -4%;
+  border-radius: var(--tilt-radius, 8px);
+  background: rgba(0, 0, 0, 0.35);
+  filter: blur(26px);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.tilt-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--tilt-radius, 8px);
+  will-change: transform;
+
+  & img {
+    pointer-events: none;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+}
+
+// A soft gloss that follows the pointer, like light catching a glossy print.
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.35),
+    rgba(255, 255, 255, 0) 60%
+  );
+  mix-blend-mode: soft-light;
+  opacity: var(--raised, 0);
+  pointer-events: none;
+}

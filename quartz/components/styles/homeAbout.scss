@@ -22,14 +22,16 @@
   gap: 2rem;
 }
 
+// Tilts toward the pointer; the shared layers are in tilt.scss.
 .home-about-portrait {
-  position: relative;
+  --tilt-radius: 16px;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
   margin: 0;
+}
+
+.home-about-portrait-card {
   // A plain 8px arc reads as a clipped corner at this size. A larger radius with
   // continuous curvature (where supported) eases into the edge like iOS corners.
-  border-radius: 16px;
   corner-shape: superellipse(1.5);
 
   // Hairline inner edge: softens the dark photo against the light page so the
