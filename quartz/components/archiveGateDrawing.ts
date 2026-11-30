@@ -250,17 +250,22 @@ function door(): string[] {
         `M${x0} ${y - 1.1}L${end} ${y - 1.1}A1.1 1.1 0 0 1 ${end} ${y + 1.1}L${x0} ${y + 1.1}Z`,
       ),
     )
-    for (const x of [x0 + 3, x0 + 9, end - 1.5]) face.push(stroke(circle(x, y, 0.35)))
+    // Three rivets, evenly spaced, the same distance in from each end of the strap (its
+    // rounded end reaches 1.1 past `end`).
+    const [first, last] = [x0 + 2, end + 1.1 - 2]
+    for (const x of [first, (first + last) / 2, last]) face.push(stroke(circle(x, y, 0.35)))
   }
-  // Ring pull and keyhole.
-  face.push(shape(circle(72.5, 57, 1.1)))
-  face.push(stroke(circle(72.5, 59.9, 2.3)))
+  // Ring pull and keyhole, one above the other in the middle of the last plank (clear of
+  // the seam beside it).
+  const hx = x0 + ((x1 - x0) * 5.5) / 6
+  face.push(shape(circle(hx, 57, 1.1)))
+  face.push(stroke(circle(hx, 59.9, 2.3)))
   face.push(
     stroke(
-      circle(72.5, 64.6, 0.5) +
+      circle(hx, 64.6, 0.5) +
         line([
-          [72.5, 65.1],
-          [72.5, 66.6],
+          [hx, 65.1],
+          [hx, 66.6],
         ]),
     ),
   )
