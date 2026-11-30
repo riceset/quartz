@@ -14,11 +14,14 @@ import { QuartzPluginData } from "../plugins/vfile"
 import { concatenateResources } from "../util/resources"
 import style from "./styles/homeArticles.scss"
 import archiveStyle from "./styles/archiveGate.scss"
+import tiltStyle from "./styles/tilt.scss"
 import { VIEWBOX, WORD, WORD_SLANT, WORD_VIEWBOX, drawGate } from "./archiveGateDrawing"
 // @ts-ignore
 import script from "./scripts/homeArticles.inline"
 // @ts-ignore
 import archiveScript from "./scripts/archiveGate.inline"
+// @ts-ignore
+import tiltScript from "./scripts/tilt.inline"
 
 const featuredArticleSlug = "Swift-Student-Challenge-2026"
 // Everything written before this article is kept behind the archive gate, on its own page.
@@ -398,8 +401,12 @@ export default (() => {
         {featuredArticle && (
           <article class="article-featured">
             {featuredArticle.firstImage && (
-              <figure class="article-featured-image" aria-hidden="true">
-                <img src={featuredArticle.firstImage} alt="" loading="eager" decoding="async" />
+              <figure class="article-featured-image" aria-hidden="true" data-tilt>
+                <span class="tilt-shadow"></span>
+                <div class="article-featured-image-card tilt-card">
+                  <img src={featuredArticle.firstImage} alt="" loading="eager" decoding="async" />
+                  <span class="tilt-glare"></span>
+                </div>
               </figure>
             )}
             <div class="article-featured-copy">
@@ -437,7 +444,7 @@ export default (() => {
     )
   }
 
-  HomeArticles.css = concatenateResources(style, archiveStyle)
-  HomeArticles.afterDOMLoaded = concatenateResources(script, archiveScript)
+  HomeArticles.css = concatenateResources(style, archiveStyle, tiltStyle)
+  HomeArticles.afterDOMLoaded = concatenateResources(script, archiveScript, tiltScript)
   return HomeArticles
 }) satisfies QuartzComponentConstructor

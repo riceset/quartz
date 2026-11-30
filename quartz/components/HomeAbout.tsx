@@ -1,6 +1,10 @@
 import { QuartzComponent, QuartzComponentConstructor } from "./types"
 import { DocTitle, localizedAttrs, SiteLang, T } from "./localized"
 import style from "./styles/homeAbout.scss"
+// @ts-ignore
+import tiltScript from "./scripts/tilt.inline"
+import tiltStyle from "./styles/tilt.scss"
+import { concatenateResources } from "../util/resources"
 
 const aboutTitle: Record<SiteLang, string> = {
   en: "About",
@@ -17,21 +21,25 @@ const HomeAbout: QuartzComponent = () => (
     <DocTitle text={aboutTitle} />
 
     <div class="home-about-layout">
-      <figure class="home-about-portrait">
-        <img
-          src="/static/portrait-bookstore.webp"
-          {...localizedAttrs({
-            alt: {
-              en: "Portrait of Thiago Komeno",
-              ja: "米野ティアゴの写真",
-              zh: "米野雅各的肖像",
-              pt: "Retrato de Thiago Komeno",
-            },
-          })}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-        />
+      <figure class="home-about-portrait" data-tilt>
+        <span class="tilt-shadow" aria-hidden="true"></span>
+        <div class="home-about-portrait-card tilt-card">
+          <img
+            src="/static/portrait-bookstore.webp"
+            {...localizedAttrs({
+              alt: {
+                en: "Portrait of Thiago Komeno",
+                ja: "米野ティアゴの写真",
+                zh: "米野雅各的肖像",
+                pt: "Retrato de Thiago Komeno",
+              },
+            })}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+          />
+          <span class="tilt-glare" aria-hidden="true"></span>
+        </div>
       </figure>
 
       <div class="home-about-copy">
@@ -75,6 +83,7 @@ const HomeAbout: QuartzComponent = () => (
   </section>
 )
 
-HomeAbout.css = style
+HomeAbout.css = concatenateResources(style, tiltStyle)
+HomeAbout.afterDOMLoaded = tiltScript
 
 export default (() => HomeAbout) satisfies QuartzComponentConstructor
