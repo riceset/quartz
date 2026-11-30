@@ -151,8 +151,9 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   stroke-linejoin: round;
   transition: rotate 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
-// Folded, the chevron points down to what is hidden; revealed, it flips to point up.
-.article-archive[data-revealed] .archive-cue-chevron,
+// Folded, the chevron points down to what is hidden; revealed, it flips to point up. While
+// the drawing fades out on its way to folding (data-folding), it already points down.
+.article-archive[data-revealed]:not([data-folding]) .archive-cue-chevron,
 .article-archive:target .archive-cue-chevron {
   rotate: 180deg;
 }
