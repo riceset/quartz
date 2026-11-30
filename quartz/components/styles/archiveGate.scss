@@ -1,10 +1,28 @@
 // The archive gate: an old door in a garden wall, overgrown with ivy (archiveGateDrawing.ts),
 // and the paper slips that come out of it.
 
+// The archive is the page's last scene: after a short rule that closes the article list, the
+// gate stands in a space about a screen tall, so scrolling to the end of the page brings it
+// to the middle of the view. (No scroll effects: the layout alone does it.)
 .article-archive {
-  margin-top: 3.5rem;
-  // Where opening the gate scrolls the heading to.
-  scroll-margin-top: 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 85svh;
+  margin-top: 0;
+  padding-block: 6rem 3rem;
+  // The rule at the top of the scene, closing the list above.
+  &::before {
+    content: "";
+    position: absolute;
+    top: 2.5rem;
+    left: 50%;
+    width: 2.5rem;
+    height: 1px;
+    background: var(--lightgray);
+    translate: -50% 0;
+  }
   // The drawing is line art in the text colour over shapes filled with the page colour, so
   // it follows the theme on its own. The only colour is the world behind the door: a dusk
   // sky and the warm light of a lamp.
@@ -19,41 +37,27 @@
 }
 
 // The drawing sits centred in the content column, on the same axis as the footer's
-// copyright line, and doubles as the section's title: the lintel over the door carries the
-// word "Archive". The head is the drawing's box, so the title can be placed over the lintel
-// in percentages.
+// copyright line. Its title is the word "archive" chalked on the wall beside the door.
 .archive-head {
   position: relative;
   width: min(560px, 100%);
   margin-inline: auto;
-  // The title is sized against this box (cqw below), so it stays in proportion to the
-  // lintel at any width.
-  container-type: inline-size;
+  // Where opening the gate scrolls the drawing to.
+  scroll-margin-top: 1.5rem;
 }
 
-// The title, set in the lintel's sunken panel (its box comes from SIGN in
-// archiveGateDrawing.ts). It ignores the pointer, so a click on it still opens the door.
-.archive-sign {
+// The section's heading, kept for screen readers and search but not shown: on screen the
+// title is the word chalked on the wall in the drawing.
+.archive-title {
   position: absolute;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  color: var(--dark);
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-size: 6.6cqw;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  pointer-events: none;
-  // Japanese and Chinese set wider per character; keep them in the panel.
-  & :lang(ja),
-  & :lang(zh) {
-    font-size: 0.78em;
-    letter-spacing: 0.04em;
-  }
+  border: 0;
 }
 
 .archive-gate {
@@ -91,6 +95,10 @@
 }
 .gate-fill {
   fill: var(--light);
+}
+// The chalked word and arrow: a slightly heavier, hand-drawn line.
+.gate-chalk {
+  stroke-width: 1.7px;
 }
 .gate-recess {
   fill: var(--gate-recess);
@@ -136,16 +144,16 @@
   transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .gate-door {
-  transform-origin: 45.5px 0;
+  transform-origin: 43px 0;
 }
 .gate-door-face {
   transition: opacity 0.35s ease;
 }
 .gate-ivy-left {
-  transform-origin: 41px 88px;
+  transform-origin: 37px 88px;
 }
 .gate-ivy-right {
-  transform-origin: 79px 88px;
+  transform-origin: 83px 88px;
 }
 .gate-ivy-top {
   transform-origin: 94px 20px;
@@ -328,12 +336,14 @@
 
 // Phones: a smaller gate and a single column of slips.
 @media all and (max-width: 620px) {
-  // Clear the floating toolbar at the top of the screen.
   .article-archive {
-    scroll-margin-top: 6rem;
+    min-height: 70svh;
+    padding-block: 5rem 2rem;
   }
   .archive-head {
     width: 100%;
+    // Clear the floating toolbar at the top of the screen.
+    scroll-margin-top: 6rem;
   }
   .archive-list {
     grid-template-columns: 1fr;

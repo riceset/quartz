@@ -14,7 +14,7 @@ import { QuartzPluginData } from "../plugins/vfile"
 import { concatenateResources } from "../util/resources"
 import style from "./styles/homeArticles.scss"
 import archiveStyle from "./styles/archiveGate.scss"
-import { SIGN, VIEWBOX, drawGate } from "./archiveGateDrawing"
+import { VIEWBOX, drawGate } from "./archiveGateDrawing"
 // @ts-ignore
 import script from "./scripts/homeArticles.inline"
 // @ts-ignore
@@ -197,17 +197,6 @@ const GateDrawing = () => (
   />
 )
 
-// Where the lintel's panel sits in the drawing, as a box over the SVG (in percent, so it
-// scales with the drawing).
-const pct = (n: number) => `${(n * 100).toFixed(3)}%`
-const signStyle = [
-  `left: ${pct((SIGN.x - SIGN.w / 2 - VIEWBOX.x) / VIEWBOX.w)}`,
-  `top: ${pct((SIGN.y - SIGN.h / 2 - VIEWBOX.y) / VIEWBOX.h)}`,
-  `width: ${pct(SIGN.w / VIEWBOX.w)}`,
-  `height: ${pct(SIGN.h / VIEWBOX.h)}`,
-  `transform: rotate(${SIGN.angle}deg)`,
-].join("; ")
-
 const ArchiveGate = ({
   articles,
   hrefFor,
@@ -220,9 +209,9 @@ const ArchiveGate = ({
   return (
     <section class="article-archive" data-archive>
       <div class="archive-head">
-        {/* The section's title, carved in the lintel over the door: real heading text laid
-            over the drawn panel, so it stays a heading and translates. */}
-        <h2 class="archive-sign" style={signStyle}>
+        {/* The section's heading. On screen the title is the word chalked on the wall in the
+            drawing; this keeps a real, translated heading for screen readers and search. */}
+        <h2 class="archive-title">
           <T text={{ en: "Archive", ja: "アーカイブ", zh: "封存", pt: "Arquivo" }} />
         </h2>
         <button

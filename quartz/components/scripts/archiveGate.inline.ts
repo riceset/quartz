@@ -99,8 +99,8 @@ document.addEventListener("nav", () => {
     }
   }
 
-  // Bring the opened gate and its slips into view: scroll down until the Archive heading
-  // reaches the top (minus its scroll-margin), but never scroll up.
+  // Bring the opened gate and its slips into view: scroll down until the drawing reaches the
+  // top (minus its scroll-margin), but never scroll up.
   //
   // The page jumps to the final position at once, and the content column and footer are
   // shifted back down by the same distance so nothing visibly moves; that shift is then
@@ -108,7 +108,9 @@ document.addEventListener("nav", () => {
   // browser's compositor thread, so it stays smooth while the main thread is busy starting
   // the slip animations (a frame-by-frame scrollTo stalled there and then jumped).
   // The sticky rail/toolbar sits outside these elements and stays put.
-  const section = button.closest<HTMLElement>("[data-archive]")
+  // The drawing's box, not the whole section: the section is a tall, mostly empty scene,
+  // and scrolling to its top would leave the gate and the slips below the fold.
+  const target = button.parentElement
   let glide: Animation[] = []
   const stopScroll = () => {
     glide.forEach((animation) => animation.cancel())
@@ -116,10 +118,10 @@ document.addEventListener("nav", () => {
   }
   const revealArchive = () => {
     stopScroll()
-    if (!section) return
-    const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+    if (!target) return
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
     const from = window.scrollY
-    const to = section.getBoundingClientRect().top + from - margin
+    const to = target.getBoundingClientRect().top + from - margin
     if (to <= from) return
     // "instant" overrides the page-wide `scroll-behavior: smooth`.
     window.scrollTo({ top: to, behavior: "instant" })
