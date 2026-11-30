@@ -72,8 +72,6 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   position: relative;
   width: min(560px, 100%);
   margin-inline: auto;
-  // Where opening the gate scrolls the drawing to.
-  scroll-margin-top: 1.5rem;
 }
 
 // The section's heading, and the cue's text, kept for screen readers and search but not
@@ -458,8 +456,6 @@ body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > foot
   }
   .archive-head {
     width: 100%;
-    // Clear the floating toolbar at the top of the screen.
-    scroll-margin-top: 6rem;
   }
   .archive-list {
     grid-template-columns: 1fr;

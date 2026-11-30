@@ -120,26 +120,16 @@ document.addEventListener("nav", () => {
     }
   }
 
-  // Bring the opened gate and its slips into view: scroll down until the drawing reaches the
-  // top (minus its scroll-margin), but never scroll up.
-  //
-  // The page jumps to the final position at once, and the content column and footer are
-  // shifted back down by the same distance so nothing visibly moves; that shift is then
-  // animated away. It looks like a smooth scroll, but runs as a Web Animation on the
-  // browser's compositor thread, so it stays smooth while the main thread is busy starting
-  // the slip animations (a frame-by-frame scrollTo stalled there and then jumped).
-  // The sticky rail/toolbar sits outside these elements and stays put.
-  // The drawing's box, not the whole section: the section is a tall, mostly empty scene,
-  // and scrolling to its top would leave the gate and the slips below the fold.
-  const target = button.parentElement
+  // Opening doesn't scroll: the door stays where it was tapped and the slips fly out of it
+  // into the list below. (The cue's reveal and fold glide the page, below.)
   let glide: Animation[] = []
   const stopScroll = () => {
     glide.forEach((animation) => animation.cancel())
     glide = []
   }
   // Smooth out a jump the page has just made: content that has just moved up by `distance`
-  // pixels (negative: down) is shifted back to where it was and slid into place on the
-  // compositor, as revealArchive() below does.
+  // pixels (negative: down) is shifted back to where it was and slid into place as a Web
+  // Animation, on the compositor, so it stays smooth while the main thread is busy.
   // `then` runs once the slide has finished (not if it is cancelled).
   const glideBy = (distance: number, then?: () => void) => {
     stopScroll()
@@ -157,32 +147,9 @@ document.addEventListener("nav", () => {
       .then(() => then?.())
       .catch(() => {})
   }
-  const revealArchive = () => {
-    stopScroll()
-    if (!target) return
-    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
-    const from = window.scrollY
-    const to = target.getBoundingClientRect().top + from - margin
-    if (to <= from) return
-    // "instant" overrides the page-wide `scroll-behavior: smooth`.
-    window.scrollTo({ top: to, behavior: "instant" })
-    const distance = window.scrollY - from // the browser may clamp at the page end
-    if (reduceMotion.matches || distance <= 0) return
-    const movers = document.querySelectorAll<HTMLElement>(
-      "#quartz-body > .center, #quartz-body > footer",
-    )
-    glide = Array.from(movers, (element) =>
-      element.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
-        duration: SCROLL_MS,
-        easing: EASE,
-      }),
-    )
-  }
-
   // On close, shrink the list's own box so the content below slides up instead of jumping.
   // The slips keep their full layout throughout (the list doesn't clip), so their flight
-  // paths stay correct while the box changes size. Opening doesn't grow it the same way:
-  // the page has to be full height at once for revealArchive() to scroll far enough.
+  // paths stay correct while the box changes size.
   const collapse = (options: KeyframeAnimationOptions) =>
     list.animate(
       [
@@ -197,14 +164,21 @@ document.addEventListener("nav", () => {
     button.setAttribute("aria-expanded", "true")
     // Showing the list pushes everything below it down. If the browser's scroll anchor is the
     // footer (it is after a close leaves the page scrolled to the bottom), scroll anchoring
-    // would jump the page down to keep the footer in place, before revealArchive() can glide.
-    // Turn anchoring off for this layout change and back on next frame.
+    // would jump the page to keep the footer in place, moving the door. Turn anchoring off
+    // for this layout change and back on next frame, so the door stays still.
     const root = document.documentElement
     root.style.overflowAnchor = "none"
+    // The scene centres its contents, so the list appearing below the door (and later
+    // collapsing) would move the door. While open, pin it instead: align the scene's contents
+    // to the top and give the door a top margin that puts it exactly where centring had it.
+    // shut() undoes both once the list is gone, when centring puts the door back there.
+    const head = button.parentElement!
+    const pad = parseFloat(getComputedStyle(section!).paddingTop) || 0
+    head.style.marginTop = `${head.offsetTop - pad}px`
+    section!.style.justifyContent = "flex-start"
     list.hidden = false
     layout()
     save({ open: true })
-    revealArchive()
     requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"))
     if (reduceMotion.matches) return
 
@@ -233,6 +207,9 @@ document.addEventListener("nav", () => {
   const shut = () => {
     button.setAttribute("aria-expanded", "false")
     list.hidden = true
+    // Without the list the door is centred again, where it was pinned while open.
+    button.parentElement?.style.removeProperty("margin-top")
+    section?.style.removeProperty("justify-content")
     save({ open: false })
   }
 
