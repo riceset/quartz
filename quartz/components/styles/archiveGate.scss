@@ -1,5 +1,14 @@
+@use "../../styles/variables.scss" as *;
+
 // The archive gate: an old door in a garden wall, overgrown with ivy (archiveGateDrawing.ts),
 // and the paper slips that come out of it.
+
+// While the archive is folded, the page ends with the cue alone: the footer's copyright is
+// left out and returns with the door. Only this page has the archive, so other pages keep
+// their footer.
+body:has(.article-archive:not([data-revealed]):not(:target)) #quartz-body > footer {
+  display: none;
+}
 
 // The archive starts folded away: after the last article there is only a small cue,
 // "Archive" over a chevron, with the footer right below it. Tapping the cue reveals the last
@@ -7,9 +16,10 @@
 // #archive link does it through :target).
 .article-archive {
   position: relative;
-  // Just room for the cue, set a clear step down from the last article.
-  min-height: 5.5rem;
-  margin-top: 4rem;
+  // Just room for the cue, with about the same space after it as before it (some 60px
+  // below the last article, and again to the end of the page).
+  min-height: 6.5rem;
+  margin-top: 2rem;
   // The drawing is line art in the text colour over shapes filled with the page colour, so
   // it follows the theme on its own. The only colour is the world behind the door: a dusk
   // sky and the warm light of a lamp.
@@ -412,15 +422,39 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+// The article's description, as in the main list, a little smaller to suit the card.
+.archive-slip-excerpt {
+  margin-top: 0.15rem;
+  color: var(--darkgray);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  & > p {
+    margin: 0;
+    color: inherit;
+  }
+}
+
+// Where the floating toolbar sits across the top of the screen (below the desktop
+// breakpoint), the cue would show in the strip above it at the end of the page. The open
+// scene reaches 4.5rem higher, past the cue, and its padding grows by the same amount so
+// the door stays in the middle of what is in view.
+@media all and ($mobile) {
+  .article-archive[data-revealed],
+  .article-archive:target {
+    min-height: calc(100vh - 2.5rem);
+    min-height: calc(100lvh - 2.5rem);
+    padding-top: 10.5rem;
+  }
+}
 
 // Phones: a smaller gate and a single column of slips.
 @media all and (max-width: 620px) {
   .article-archive {
-    margin-top: 3rem;
+    margin-top: 2rem;
   }
   .article-archive[data-revealed],
   .article-archive:target {
-    padding-block: 5rem 2rem;
+    padding-block: 9.5rem 2rem;
   }
   .archive-head {
     width: 100%;

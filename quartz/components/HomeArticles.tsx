@@ -254,13 +254,15 @@ const ArchiveGate = ({
           const title = page.frontmatter?.title ?? "Untitled"
           const date = dateFor(page)
           const tag = page.frontmatter?.tags?.[0]
+          // The same description the main list shows for each article.
+          const summary = getSummary(page, title)
           // A fixed, uneven tilt per slip so the pile looks hand-placed but renders the same every build.
           const tilt = (((i * 37) % 7) - 3) * 0.45
           return (
             <li class="archive-item" style={`--slip-tilt: ${tilt}deg`}>
               <a class="archive-slip" href={hrefFor(page)}>
                 {/* The link stays still so hovering its edge is stable; only the card inside tilts and lifts. */}
-                <span class="archive-slip-card">
+                <div class="archive-slip-card">
                   <span class="archive-slip-meta">
                     {date && (
                       <time datetime={date.toISOString()}>
@@ -274,7 +276,8 @@ const ArchiveGate = ({
                     )}
                   </span>
                   <span class="archive-slip-title">{title}</span>
-                </span>
+                  {summary && <div class="archive-slip-excerpt">{renderSummary(summary)}</div>}
+                </div>
               </a>
             </li>
           )
