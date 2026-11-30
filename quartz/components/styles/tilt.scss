@@ -4,9 +4,6 @@
 // Each root sets --tilt-radius to its corner radius.
 [data-tilt] {
   position: relative;
-  // Horizontal drags tilt the photo on touch screens; vertical ones still scroll.
-  touch-action: pan-y;
-  -webkit-tap-highlight-color: transparent;
 }
 
 // Hidden at rest; fades in and slides opposite the tilt while the card is lifted.
