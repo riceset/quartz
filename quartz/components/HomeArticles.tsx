@@ -29,15 +29,11 @@ const archiveCutoffSlug = "Swift-Student-Challenge-2025"
 const archiveSlug = "archive"
 const articlesTitle: Record<SiteLang, string> = {
   en: "Articles",
-  ja: "記事",
   zh: "文章",
-  pt: "Artigos",
 }
 const archiveTitle: Record<SiteLang, string> = {
   en: "Archive",
-  ja: "アーカイブ",
   zh: "封存",
-  pt: "Arquivo",
 }
 // The index's own labels are translated; titles and summaries stay in English, like the
 // articles themselves, and a note says so.
@@ -60,25 +56,19 @@ const archiveDate = localizedDate(dateFormats({ month: "short", day: "numeric" }
 const tagLabels: Record<string, Localized> = {
   algorithms: {
     en: "algorithms",
-    ja: "アルゴリズム",
     zh: "演算法",
-    pt: "algoritmos",
   },
   "bit-manipulation": {
     en: "bit-manipulation",
-    ja: "ビット演算",
     zh: "位元運算",
-    pt: "manipulação de bits",
   },
-  internship: { en: "internship", ja: "インターン", zh: "實習", pt: "estágio" },
+  internship: { en: "internship", zh: "實習" },
 }
 const Tag = ({ tag }: { tag: string }) => <T text={tagLabels[tag] ?? tag} />
 
 const undated: Localized = {
   en: "Undated",
-  ja: "日付なし",
   zh: "未標日期",
-  pt: "Sem data",
 }
 // Section pages reached from the home splash; they host components, not writing.
 const sectionSlugs = new Set(["index", "about", "articles", archiveSlug])
@@ -233,9 +223,7 @@ const ArchiveGate = ({ href }: { href: string }) => (
         {...localizedAttrs({
           "aria-label": {
             en: "Open the archive",
-            ja: "アーカイブを開く",
             zh: "打開封存",
-            pt: "Abrir o arquivo",
           },
         })}
       >
@@ -308,9 +296,7 @@ const ArticlesByYear = ({
 
 const articlesNote: Localized = {
   en: "",
-  ja: "記事は英語で書かれています",
   zh: "文章以英文撰寫",
-  pt: "Artigos em inglês",
 }
 
 export default (() => {
@@ -415,9 +401,7 @@ export default (() => {
                   <T
                     text={{
                       en: "Featured",
-                      ja: "注目",
                       zh: "精選",
-                      pt: "Destaque",
                     }}
                   />
                 </span>

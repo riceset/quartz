@@ -140,18 +140,6 @@
     }
   }
 
-  // The Portuguese line measures ≈12.77em.
-  html[data-lang="pt"] .home-about-copy > h2 {
-    font-size: min(1.7rem, calc((100vw - 2rem) / 13));
-  }
-
-  // The Japanese line is 17 full-width glyphs, punctuation included; scale it to
-  // the column so it never wraps.
-  html[data-lang="ja"] .home-about-copy > h2 {
-    font-size: min(1.7rem, calc((100vw - 2rem) / 17));
-    white-space: nowrap;
-  }
-
   // The Chinese line is 17 full-width glyphs, punctuation included.
   html[data-lang="zh"] .home-about-copy > h2 {
     font-size: min(1.7rem, calc((100vw - 2rem) / 17));
