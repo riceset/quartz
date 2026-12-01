@@ -56,31 +56,32 @@
   );
 }
 
-// One long ease-out for the motion; no overshoot, which read as a snap at this size.
+// A quick ease-out: most of the roll happens right after the tap, then it settles, with no
+// overshoot (which read as a snap at this size).
 .lang-picker-code {
-  --roll-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --roll-ease: cubic-bezier(0.2, 0.9, 0.3, 1);
   grid-area: 1 / 1;
   will-change: transform, opacity;
 }
 
-// Arriving code: settles in over the whole roll and fades in just behind the motion.
+// Arriving code: fades in as it rolls, with no delay so the tap feels answered at once.
 .lang-picker-code[data-code="en"],
 :root[data-lang="zh"] .lang-picker-code[data-code="zh"] {
   opacity: 1;
   transform: none;
   transition:
-    transform 0.6s var(--roll-ease),
-    opacity 0.45s ease 0.08s;
+    transform 0.32s var(--roll-ease),
+    opacity 0.2s ease-out;
 }
 
-// Leaving code: fades a little faster than it moves, so the two never read as overlapping.
+// Leaving code: gone within the first part of the roll, so the two never read as overlapping.
 // English (default, also before scripts run): ZH waits below.
 .lang-picker-code[data-code="zh"],
 :root[data-lang="zh"] .lang-picker-code[data-code="en"] {
   opacity: 0;
   transition:
-    transform 0.6s var(--roll-ease),
-    opacity 0.3s ease;
+    transform 0.32s var(--roll-ease),
+    opacity 0.14s ease-in;
 }
 .lang-picker-code[data-code="zh"] {
   transform: translateY(100%);
