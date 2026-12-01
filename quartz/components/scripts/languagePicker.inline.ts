@@ -93,13 +93,15 @@ const warmTranslationFonts = () => {
 const fadeOutMs = 160
 const fadeInMs = 320
 
-// The toggle must stay visible so its roll plays on the tap, and opacity on a container
-// hides everything inside it. So fade the page's content and footer whole, but split any
-// container that holds a control (the splash's top bar) and fade its other children.
-const controls = ".lang-picker, .darkmode"
+// Only text fades. Images, the splash's ASCII art (canvas), icons (SVG) and the toggles
+// stay put: the toggle must stay visible so its roll plays on the tap, and media flashing
+// out and back in looks bad. Opacity on a container hides everything inside it, so fade
+// the page's content and footer whole, but split any container that holds one of these
+// and fade its other children. Pieces with no text (decorative lines, spacers) stay too.
+const keepVisible = ".lang-picker, .darkmode, img, picture, video, canvas, svg"
 const fadeTargets = (el: Element): Element[] => {
-  if (el.matches(controls)) return []
-  if (!el.querySelector(controls)) return [el]
+  if (el.matches(keepVisible) || !el.textContent?.trim()) return []
+  if (!el.querySelector(keepVisible)) return [el]
   return [...el.children].flatMap(fadeTargets)
 }
 const pageTargets = () =>
