@@ -23,6 +23,9 @@ const applyLang = (preference: string) => {
   const lang = englishOnly ? "en" : preference
 
   document.documentElement.setAttribute("data-lang", lang)
+  // The toggle rolls on its own attribute, so switchLangAnimated can start the roll at the
+  // tap while the copy is still fading out.
+  document.documentElement.setAttribute("data-lang-toggle", lang)
   document.documentElement.setAttribute("data-english-only", String(englishOnly))
   document.documentElement.lang = languageTags[lang] ?? "en"
 
@@ -83,182 +86,29 @@ const warmTranslationFonts = () => {
   }
 }
 
-// Translated copy swaps with display:none, which can't be animated. Instead, the newly
-// shown text "decodes": each character starts as a random glyph of the same kind and
-// settles into place left to right. Only text content changes, so it costs Safari nothing.
+// Translated copy swaps with display:none, which can't be animated directly. Instead the
+// whole page fades out, the language swaps (and every block reflows) while it's invisible,
+// and the page fades back in, redrawn in one piece (the rules are in languagePicker.scss,
+// keyed on data-l10n-out and data-l10n-in; keep the timings in sync).
+const fadeOutMs = 160
+const fadeInMs = 320
 
-// Punctuation, symbols and spaces never scramble, so lines keep their shape.
-const isFixedChar = (c: string) => /[\s\p{P}\p{S}]/u.test(c)
-const upper = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-const lower = Array.from("abcdefghijklmnopqrstuvwxyz")
-const digits = Array.from("0123456789")
-
-// Latin letters and digits swap for glyphs close to their own width (within 10%, measured
-// in the text's own font), so scrambled text keeps the real text's look. scramble() then
-// evens out what's left with letter-spacing, so each scrambling line is exactly as long as
-// its final text: it never starts short and grows, and never runs off the screen.
-type GlyphPools = Map<string, string[]>
-const poolsByFont = new Map<string, GlyphPools>()
-let measureContext: CanvasRenderingContext2D | null = null
-
-const fontOf = (el: HTMLElement) => {
-  const style = getComputedStyle(el)
-  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+// The toggle must stay visible so its roll plays on the tap, and opacity on a container
+// hides everything inside it. So fade the page's content and footer whole, but split any
+// container that holds a control (the splash's top bar) and fade its other children.
+const controls = ".lang-picker, .darkmode"
+const fadeTargets = (el: Element): Element[] => {
+  if (el.matches(controls)) return []
+  if (!el.querySelector(controls)) return [el]
+  return [...el.children].flatMap(fadeTargets)
 }
-
-// Width of a string in a font, without letter-spacing (null if canvas is unavailable).
-const measure = (text: string, font: string) => {
-  measureContext ??= document.createElement("canvas").getContext("2d")
-  if (!measureContext) return null
-  measureContext.font = font
-  return measureContext.measureText(text).width
-}
-
-const glyphPools = (font: string): GlyphPools => {
-  const cached = poolsByFont.get(font)
-  if (cached) return cached
-  const pools: GlyphPools = new Map()
-  for (const set of [upper, lower, digits]) {
-    const width = new Map(set.map((c) => [c, measure(c, font) ?? 0]))
-    for (const c of set) {
-      const w = width.get(c)!
-      const others = set
-        .filter((other) => other !== c)
-        .sort((a, b) => Math.abs(width.get(a)! - w) - Math.abs(width.get(b)! - w))
-      // An "m" turns into a "w", not an "l"; letters with no close match take the nearest few.
-      const close = others.filter((other) => Math.abs(width.get(other)! - w) <= w * 0.1)
-      pools.set(c, close.length >= 2 ? close : others.slice(0, 3))
-    }
-  }
-  poolsByFont.set(font, pools)
-  return pools
-}
-
-// CJK glyphs are all full-width, so any will do; they come only from the copy being
-// revealed, whose font slices are already loaded (any other character would make the
-// browser fetch another slice of Noto Serif TC). Anything else (accented letters, say)
-// keeps its own glyph.
-const randomLike = (c: string, cjkPool: string[], pools: GlyphPools) => {
-  const pool = /\p{Script=Han}/u.test(c) ? cjkPool : (pools.get(c) ?? [])
-  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : c
-}
-
-interface Scramble {
-  text: string
-  frame: number
-  unlock: () => void
-}
-
-const scrambles = new Map<HTMLElement, Scramble>()
-
-// Runs once the last scramble settles; releasePins ends a switch early (both set by
-// switchLangAnimated).
-let afterScrambles: (() => void) | null = null
-let releasePins: (() => void) | null = null
-
-// Put the real text back and let it size itself again.
-const settle = (el: HTMLElement, { text, unlock }: Scramble) => {
-  el.textContent = text
-  unlock()
-  scrambles.delete(el)
-  if (!scrambles.size) afterScrambles?.()
-}
-
-// Random glyphs differ in width from the real ones. Left alone, a scrambling nav link can
-// wrap the nav onto a second line, which resizes the splash's ASCII-art stage and makes
-// the art jump. Freeze the text's footprint at its final size until it settles.
-const lockSize = (el: HTMLElement) => {
-  const rects = el.getClientRects()
-  // One line (names, nav links, headings): hold its width and keep it on that line.
-  // Scrambled text is evened out to the final text's length (see scramble), so it fills
-  // exactly that width and the rest of the line can't shift.
-  if (rects.length === 1) {
-    el.style.setProperty("display", "inline-block")
-    el.style.setProperty("width", `${rects[0].width}px`)
-    el.style.setProperty("white-space", "nowrap")
-    return () => {
-      for (const prop of ["display", "width", "white-space"]) el.style.removeProperty(prop)
-    }
-  }
-  // Several lines (paragraphs) may rewrap, but switchLangAnimated already pins their
-  // block's height until the scramble settles.
-  return () => {}
-}
-
-// Jump every running scramble to its final text (a second click, or a page change), and
-// let every pinned block size itself again.
-const finishScrambles = () => {
-  for (const [el, state] of scrambles) {
-    cancelAnimationFrame(state.frame)
-    settle(el, state)
-  }
-  releasePins?.()
-}
-
-const scramble = (el: HTMLElement, cjkPool: string[]) => {
-  const font = fontOf(el)
-  const pools = glyphPools(font)
-  const text = el.textContent ?? ""
-  const chars = Array.from(text)
-  const n = chars.length
-  if (!n) return
-  const finalWidth = measure(text, font)
-  const spacing = parseFloat(getComputedStyle(el).letterSpacing) || 0
-  // Longer copy takes a little longer, capped so a paragraph never drags.
-  const total = Math.min(900, 300 + n * 6)
-  const revealAt = chars.map((_, i) => 60 + (i / n) * (total - 140) + Math.random() * 80)
-
-  const unlockSize = lockSize(el)
-  const unlock = () => {
-    unlockSize()
-    el.style.removeProperty("letter-spacing")
-  }
-  const state: Scramble = { text, frame: 0, unlock }
-  scrambles.set(el, state)
-
-  // Glyphs change every 50ms rather than every frame: slower reads as decoding, not noise.
-  let lastTick = -1
-  const render = (t: number) => {
-    const tick = Math.floor(t / 50)
-    if (tick === lastTick) return false
-    lastTick = tick
-    let out = ""
-    let done = true
-    for (let i = 0; i < n; i++) {
-      const c = chars[i]
-      if (isFixedChar(c) || t >= revealAt[i]) {
-        out += c
-      } else {
-        done = false
-        out += randomLike(c, cjkPool, pools)
-      }
-    }
-    el.textContent = out
-    // Spread the leftover width difference across the letters, so the scrambled text is
-    // exactly as long as the final text (a fraction of a pixel per letter).
-    const width = finalWidth === null ? null : measure(out, font)
-    if (finalWidth !== null && width !== null) {
-      el.style.setProperty("letter-spacing", `${spacing + (finalWidth - width) / n}px`)
-    }
-    return done
-  }
-
-  // Scramble synchronously, so the final text never flashes for a frame first.
-  render(0)
-  let start = 0
-  const step = (now: number) => {
-    start ||= now
-    if (render(now - start)) {
-      settle(el, state)
-      return
-    }
-    state.frame = requestAnimationFrame(step)
-  }
-  state.frame = requestAnimationFrame(step)
-}
+const pageTargets = () =>
+  [...document.querySelectorAll("#quartz-body > .center, #quartz-body > footer")].flatMap(
+    fadeTargets,
+  )
 
 // Each T renders both languages in the same parent, so the parent is the block whose
-// height changes. Inline parents (links in running text) have no height to animate.
+// height changes. Inline parents (links in running text) have no height of their own.
 const translatedBlocks = () => [
   ...new Set(
     [...document.querySelectorAll<HTMLElement>("[data-text-lang]")]
@@ -272,81 +122,69 @@ const translatedBlocks = () => [
 const isOnScreen = (rect: DOMRect) =>
   rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight
 
-const switchLangAnimated = (lang: string) => {
-  finishScrambles()
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    applyLang(lang)
-    return
-  }
-
-  // Mandarin runs shorter than English, so blocks change height. Note the blocks on screen
-  // in the old language; the first one anchors the scroll position.
+// Swap the language, keeping the text being read in place: Mandarin runs shorter than
+// English, so blocks above the screen change height unseen; scroll by the same amount.
+const swapKeepingPlace = (lang: string) => {
   const root = document.documentElement
-  const before = new Map<HTMLElement, number>()
-  for (const block of translatedBlocks()) {
-    const rect = block.getBoundingClientRect()
-    if (isOnScreen(rect)) before.set(block, rect.height)
-  }
-  // Text on one line in both languages (names, nav links) never changes height, and
-  // lockSize holds its width; pinning it too would make the splash nav jitter.
-  const spansLines = (block: HTMLElement) =>
-    Math.max(
-      ...[...block.querySelectorAll<HTMLElement>(":scope > [data-text-lang]")].map(
-        (span) => span.getClientRects().length,
-      ),
-      0,
-    )
-  const wrappedBefore = new Set([...before.keys()].filter((block) => spansLines(block) > 1))
-  const anchor = before.keys().next().value
+  const anchor = translatedBlocks().find((block) => isOnScreen(block.getBoundingClientRect()))
   const anchorTop = anchor?.getBoundingClientRect().top ?? 0
-
   // Chrome's own scroll anchoring would fight the manual one below; Safari has none.
   root.style.setProperty("overflow-anchor", "none")
   applyLang(lang)
-
-  // Each on-screen block takes its final height straight away, so the scramble plays at
-  // the text's real size, and stays pinned there until its scramble settles so rewrapping
-  // can't jitter.
-  const pinned: HTMLElement[] = []
-  for (const block of before.keys()) {
-    if (!wrappedBefore.has(block) && spansLines(block) <= 1) continue
-    block.style.setProperty("height", `${block.getBoundingClientRect().height}px`)
-    pinned.push(block)
-  }
-
-  // Blocks above the screen changed height unseen; scroll by the same amount so the text
-  // being read stays put.
   // "instant": the site sets scroll-behavior: smooth, which would turn this one-frame
   // correction into a visible auto-scroll.
   if (anchor) {
     window.scrollBy({ top: anchor.getBoundingClientRect().top - anchorTop, behavior: "instant" })
   }
+  root.style.removeProperty("overflow-anchor")
+}
 
-  let released = false
-  const release = () => {
-    if (released) return
-    released = true
-    afterScrambles = null
-    releasePins = null
-    for (const block of pinned) block.style.removeProperty("height")
-    root.style.removeProperty("overflow-anchor")
+// Ends a switch still in progress (a second tap, or a page change). Returns whether the
+// language had already swapped.
+let cancelSwitch: (() => boolean) | null = null
+
+const switchLangAnimated = (lang: string) => {
+  const root = document.documentElement
+  const swapped = cancelSwitch?.() ?? true
+  // A second tap while the copy was still fading out: it never left this language, so
+  // just bring it back.
+  if (!swapped && root.getAttribute("data-lang") === lang) {
+    root.setAttribute("data-lang-toggle", lang)
+    return
   }
-  afterScrambles = release
-  releasePins = release
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    applyLang(lang)
+    return
+  }
 
-  // Only copy on screen is worth scrambling; the rest just swaps, unseen.
-  const spans = [...document.querySelectorAll<HTMLElement>(`[data-text-lang="${lang}"]`)].filter(
-    (span) => isOnScreen(span.getBoundingClientRect()),
-  )
-  const cjkPool = [
-    ...new Set(
-      spans.flatMap((span) =>
-        Array.from(span.textContent ?? "").filter((c) => /\p{Script=Han}/u.test(c)),
-      ),
-    ),
-  ]
-  for (const span of spans) scramble(span, cjkPool)
-  if (!scrambles.size) release()
+  root.setAttribute("data-lang-toggle", lang)
+  const targets = pageTargets()
+  for (const el of targets) el.setAttribute("data-l10n-out", "")
+  let phase: "out" | "in" | "done" = "out"
+  const finish = () => {
+    phase = "done"
+    cancelSwitch = null
+    for (const el of targets) {
+      el.removeAttribute("data-l10n-out")
+      el.removeAttribute("data-l10n-in")
+    }
+  }
+  let timer = setTimeout(() => {
+    swapKeepingPlace(lang)
+    phase = "in"
+    for (const el of targets) {
+      el.removeAttribute("data-l10n-out")
+      el.setAttribute("data-l10n-in", "")
+    }
+    timer = setTimeout(finish, fadeInMs)
+  }, fadeOutMs)
+
+  cancelSwitch = () => {
+    clearTimeout(timer)
+    const swappedAlready = phase !== "out"
+    finish()
+    return swappedAlready
+  }
 }
 
 const whenIdle = (fn: () => void) =>
@@ -357,7 +195,7 @@ const whenIdle = (fn: () => void) =>
 document.addEventListener("nav", () => {
   // Always derive the active language from the saved preference, not the previous page:
   // returning to Home/About restores the saved translation automatically.
-  finishScrambles()
+  cancelSwitch?.()
   applyLang(preferredLang())
   whenIdle(warmTranslationFonts)
 
