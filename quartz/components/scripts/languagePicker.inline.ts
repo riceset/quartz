@@ -4,10 +4,6 @@ const languageTags: Record<string, string> = {
   en: "en",
   zh: "zh-Hant",
 }
-const pickerLabels: Record<string, string> = {
-  en: "Language",
-  zh: "語言",
-}
 const preferredLang = () => {
   const stored = localStorage.getItem("lang")
   return stored && siteLangs.includes(stored) ? stored : "en"
@@ -30,21 +26,16 @@ const applyLang = (preference: string) => {
   document.documentElement.setAttribute("data-english-only", String(englishOnly))
   document.documentElement.lang = languageTags[lang] ?? "en"
 
-  for (const option of document.querySelectorAll<HTMLButtonElement>("[data-lang-option]")) {
-    const isDisabled = englishOnly && option.dataset.langOption !== "en"
-    option.disabled = isDisabled
-    option.setAttribute("aria-disabled", String(isDisabled))
-    option.setAttribute("aria-checked", String(option.dataset.langOption === lang))
-  }
-
-  for (const picker of document.querySelectorAll<HTMLElement>(".lang-picker")) {
-    const trigger = picker.querySelector<HTMLButtonElement>(".lang-picker-trigger")
-    if (!trigger) continue
-    // Name the picker in the reader's chosen language, even on English-only pages.
-    const label = pickerLabels[preference] ?? pickerLabels.en
-    trigger.setAttribute("aria-label", label)
-    trigger.setAttribute("title", label)
-    picker.querySelector(".lang-picker-menu")?.setAttribute("aria-label", label)
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-lang-labels]")) {
+    const labels = JSON.parse(button.dataset.langLabels!)
+    // Name the toggle for what it does next; on English-only pages, explain why it's off
+    // in the reader's chosen language.
+    const label = englishOnly
+      ? (labels.englishOnly[preference] ?? labels.englishOnly.en)
+      : (labels[lang] ?? labels.en)
+    button.setAttribute("aria-disabled", String(englishOnly))
+    button.setAttribute("aria-label", label)
+    button.setAttribute("title", label)
   }
 
   // Attributes set with localizedAttrs (see components/localized.tsx).
@@ -103,88 +94,14 @@ document.addEventListener("nav", () => {
   applyLang(preferredLang())
   whenIdle(warmTranslationFonts)
 
-  for (const picker of document.querySelectorAll<HTMLElement>(".lang-picker")) {
-    const trigger = picker.querySelector<HTMLButtonElement>(".lang-picker-trigger")!
-    const options = [...picker.querySelectorAll<HTMLButtonElement>("[data-lang-option]")]
-    const enabledOptions = () => options.filter((option) => !option.disabled)
-
-    const setOpen = (open: boolean) => {
-      picker.toggleAttribute("data-open", open)
-      trigger.setAttribute("aria-expanded", String(open))
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-lang-labels]")) {
+    const onClick = () => {
+      if (isEnglishOnlyPage()) return
+      const next = preferredLang() === "zh" ? "en" : "zh"
+      localStorage.setItem("lang", next)
+      applyLang(next)
     }
-
-    const focusOption = (index: number) => {
-      const enabled = enabledOptions()
-      if (enabled.length)
-        enabled[((index % enabled.length) + enabled.length) % enabled.length].focus()
-    }
-
-    // detail is 0 for keyboard activation; leave pointer users without a focus ring.
-    const onTriggerClick = (e: MouseEvent) => {
-      const open = !picker.hasAttribute("data-open")
-      setOpen(open)
-      if (open && e.detail === 0) {
-        const enabled = enabledOptions()
-        const checked = enabled.findIndex((o) => o.getAttribute("aria-checked") === "true")
-        focusOption(Math.max(checked, 0))
-      }
-    }
-
-    const onOptionClick = (e: MouseEvent) => {
-      const option = e.currentTarget as HTMLButtonElement
-      if (option.disabled) return
-
-      // Clicking EN on an article closes the menu without overwriting the
-      // user's actual preference; it will be restored on Home and About.
-      if (!isEnglishOnlyPage()) {
-        const lang = option.dataset.langOption!
-        localStorage.setItem("lang", lang)
-        applyLang(lang)
-      }
-      setOpen(false)
-      if (e.detail === 0) {
-        trigger.focus()
-      } else {
-        trigger.blur()
-      }
-    }
-
-    const onKeydown = (e: KeyboardEvent) => {
-      if (!picker.hasAttribute("data-open")) return
-      const enabled = enabledOptions()
-      const index = enabled.indexOf(document.activeElement as HTMLButtonElement)
-      if (e.key === "Escape") {
-        setOpen(false)
-        trigger.focus()
-      } else if (e.key === "ArrowDown") {
-        focusOption(index + 1)
-      } else if (e.key === "ArrowUp") {
-        focusOption(index < 0 ? -1 : index - 1)
-      } else if (e.key === "Home") {
-        focusOption(0)
-      } else if (e.key === "End") {
-        focusOption(-1)
-      } else {
-        if (e.key === "Tab") setOpen(false)
-        return
-      }
-      e.preventDefault()
-    }
-
-    const onPointerDown = (e: PointerEvent) => {
-      if (!picker.contains(e.target as Node)) setOpen(false)
-    }
-
-    trigger.addEventListener("click", onTriggerClick)
-    picker.addEventListener("keydown", onKeydown)
-    document.addEventListener("pointerdown", onPointerDown)
-    for (const option of options) option.addEventListener("click", onOptionClick)
-
-    window.addCleanup(() => {
-      trigger.removeEventListener("click", onTriggerClick)
-      picker.removeEventListener("keydown", onKeydown)
-      document.removeEventListener("pointerdown", onPointerDown)
-      for (const option of options) option.removeEventListener("click", onOptionClick)
-    })
+    button.addEventListener("click", onClick)
+    window.addCleanup(() => button.removeEventListener("click", onClick))
   }
 })
