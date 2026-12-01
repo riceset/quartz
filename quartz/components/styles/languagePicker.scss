@@ -38,52 +38,62 @@
   }
 }
 
-// Both codes share one grid cell; the window clips them so each rolls in from below
-// (or above) like an odometer, rather than rotating like the theme toggle's icons.
+// Both codes share one grid cell, so each rolls in from below (or above) like an odometer,
+// rather than rotating like the theme toggle's icons. The window's top and bottom edges
+// are feathered with a mask, so the codes dissolve as they leave instead of being cut off.
 .lang-picker-codes {
+  --roll-fade: 0.3em;
   display: grid;
   place-items: center;
-  overflow: clip;
-  // Room for the blur to fade out inside the window instead of being cut off.
-  padding: 0.2em 0.15em;
+  padding: var(--roll-fade) 0.15em;
+  // Unprefixed only: the minifier adds -webkit- itself.
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--roll-fade),
+    #000 calc(100% - var(--roll-fade)),
+    transparent
+  );
 }
 
+// One long ease-out for the motion; no overshoot, which read as a snap at this size.
 .lang-picker-code {
+  --roll-ease: cubic-bezier(0.22, 1, 0.36, 1);
   grid-area: 1 / 1;
-  transition:
-    opacity 0.28s ease,
-    filter 0.28s ease,
-    transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1);
+  will-change: transform, opacity;
 }
 
-// English (default, also before scripts run): EN in place, ZH waiting below.
-.lang-picker-code[data-code="en"] {
+// Arriving code: settles in over the whole roll and fades in just behind the motion.
+.lang-picker-code[data-code="en"],
+:root[data-lang="zh"] .lang-picker-code[data-code="zh"] {
   opacity: 1;
-  filter: none;
   transform: none;
+  transition:
+    transform 0.6s var(--roll-ease),
+    opacity 0.45s ease 0.08s;
+}
+
+// Leaving code: fades a little faster than it moves, so the two never read as overlapping.
+// English (default, also before scripts run): ZH waits below.
+.lang-picker-code[data-code="zh"],
+:root[data-lang="zh"] .lang-picker-code[data-code="en"] {
+  opacity: 0;
+  transition:
+    transform 0.6s var(--roll-ease),
+    opacity 0.3s ease;
 }
 .lang-picker-code[data-code="zh"] {
-  opacity: 0;
-  filter: blur(3px);
-  transform: translateY(110%);
+  transform: translateY(100%);
 }
 
 // Mandarin: EN rolls up and out, ZH rolls up into place. Switching back reverses it.
 :root[data-lang="zh"] .lang-picker-code[data-code="en"] {
-  opacity: 0;
-  filter: blur(3px);
-  transform: translateY(-110%);
-}
-:root[data-lang="zh"] .lang-picker-code[data-code="zh"] {
-  opacity: 1;
-  filter: none;
-  transform: none;
+  transform: translateY(-100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lang-picker-code {
-    transition: opacity 0.05s linear;
-    filter: none !important;
+    transition: opacity 0.05s linear !important;
     transform: none !important;
   }
 }
