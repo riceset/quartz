@@ -93,20 +93,47 @@ const upper = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 const lower = Array.from("abcdefghijklmnopqrstuvwxyz")
 const digits = Array.from("0123456789")
 
-// A glyph the same width class as the real one: case for case, digit for digit, and CJK
-// for CJK. CJK glyphs come only from the copy being revealed, whose font slices are already
-// loaded; any other character would make the browser fetch another slice of Noto Serif TC.
-const randomLike = (c: string, cjkPool: string[]) => {
-  const pool = /[A-Z]/.test(c)
-    ? upper
-    : /[a-z]/.test(c)
-      ? lower
-      : /[0-9]/.test(c)
-        ? digits
-        : cjkPool.length
-          ? cjkPool
-          : lower
-  return pool[Math.floor(Math.random() * pool.length)]
+// Latin letters and digits only ever swap for a glyph no wider than the real one, measured
+// in the text's own font, so a scrambling line is never longer than its final text and
+// never runs off the screen (or needs clipping, which would cut letters in half).
+// The narrowest letters ("i", "l") have few or no stand-ins and mostly show as themselves.
+type NarrowerPools = Map<string, string[]>
+const poolsByFont = new Map<string, NarrowerPools>()
+let measureContext: CanvasRenderingContext2D | null = null
+
+const narrowerPools = (el: HTMLElement): NarrowerPools => {
+  const style = getComputedStyle(el)
+  const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const cached = poolsByFont.get(font)
+  if (cached) return cached
+
+  measureContext ??= document.createElement("canvas").getContext("2d")
+  const pools: NarrowerPools = new Map()
+  if (measureContext) {
+    measureContext.font = font
+    for (const set of [upper, lower, digits]) {
+      const width = new Map(set.map((c) => [c, measureContext!.measureText(c).width]))
+      for (const c of set) {
+        const w = width.get(c)!
+        const narrower = set.filter((other) => other !== c && width.get(other)! <= w)
+        // Prefer near-matches (70–100% as wide), so an "m" turns into an "n", not an "l",
+        // and the scramble keeps the real text's density instead of turning spindly.
+        const close = narrower.filter((other) => width.get(other)! >= w * 0.7)
+        pools.set(c, close.length ? close : narrower)
+      }
+    }
+  }
+  poolsByFont.set(font, pools)
+  return pools
+}
+
+// CJK glyphs are all full-width, so any will do; they come only from the copy being
+// revealed, whose font slices are already loaded (any other character would make the
+// browser fetch another slice of Noto Serif TC). Anything else (accented letters, say)
+// keeps its own glyph.
+const randomLike = (c: string, cjkPool: string[], pools: NarrowerPools) => {
+  const pool = /\p{Script=Han}/u.test(c) ? cjkPool : (pools.get(c) ?? [])
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : c
 }
 
 interface Scramble {
@@ -136,19 +163,14 @@ const settle = (el: HTMLElement, { text, unlock }: Scramble) => {
 const lockSize = (el: HTMLElement) => {
   const rects = el.getClientRects()
   // One line (names, nav links, headings): hold its width and keep it on that line.
-  // Clip what runs past that width: some headings (About's "I like building…") are sized
-  // to fill a phone's width exactly, so a wider glyph would otherwise run off the screen.
-  // Horizontal only, so descenders aren't cut, and clip rather than hidden, which would
-  // move an inline-block's baseline and nudge the text up while it scrambles.
+  // Scrambled glyphs are never wider than the real ones (see narrowerPools), so the text
+  // fits inside that width and the rest of the line can't shift.
   if (rects.length === 1) {
     el.style.setProperty("display", "inline-block")
     el.style.setProperty("width", `${rects[0].width}px`)
     el.style.setProperty("white-space", "nowrap")
-    el.style.setProperty("overflow-x", "clip")
     return () => {
-      for (const prop of ["display", "width", "white-space", "overflow-x"]) {
-        el.style.removeProperty(prop)
-      }
+      for (const prop of ["display", "width", "white-space"]) el.style.removeProperty(prop)
     }
   }
   // Several lines (paragraphs) may rewrap, but switchLangAnimated already pins their
@@ -167,6 +189,7 @@ const finishScrambles = () => {
 }
 
 const scramble = (el: HTMLElement, cjkPool: string[]) => {
+  const pools = narrowerPools(el)
   const text = el.textContent ?? ""
   const chars = Array.from(text)
   const n = chars.length
@@ -192,7 +215,7 @@ const scramble = (el: HTMLElement, cjkPool: string[]) => {
         out += c
       } else {
         done = false
-        out += randomLike(c, cjkPool)
+        out += randomLike(c, cjkPool, pools)
       }
     }
     el.textContent = out
