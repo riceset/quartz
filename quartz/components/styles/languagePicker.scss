@@ -115,3 +115,10 @@
 [data-l10n-in] {
   animation: l10n-fade-in 0.32s ease-out both;
 }
+
+// Static text glides on transform during a switch, which has no effect on inline boxes.
+// pre keeps the spaces around the "·" that an inline-block would otherwise trim.
+[data-l10n-static] {
+  display: inline-block;
+  white-space: pre;
+}
