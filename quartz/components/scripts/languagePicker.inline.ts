@@ -93,34 +93,41 @@ const upper = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 const lower = Array.from("abcdefghijklmnopqrstuvwxyz")
 const digits = Array.from("0123456789")
 
-// Latin letters and digits only ever swap for a glyph no wider than the real one, measured
-// in the text's own font, so a scrambling line is never longer than its final text and
-// never runs off the screen (or needs clipping, which would cut letters in half).
-// The narrowest letters ("i", "l") have few or no stand-ins and mostly show as themselves.
-type NarrowerPools = Map<string, string[]>
-const poolsByFont = new Map<string, NarrowerPools>()
+// Latin letters and digits swap for glyphs close to their own width (within 10%, measured
+// in the text's own font), so scrambled text keeps the real text's look. scramble() then
+// evens out what's left with letter-spacing, so each scrambling line is exactly as long as
+// its final text: it never starts short and grows, and never runs off the screen.
+type GlyphPools = Map<string, string[]>
+const poolsByFont = new Map<string, GlyphPools>()
 let measureContext: CanvasRenderingContext2D | null = null
 
-const narrowerPools = (el: HTMLElement): NarrowerPools => {
+const fontOf = (el: HTMLElement) => {
   const style = getComputedStyle(el)
-  const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+}
+
+// Width of a string in a font, without letter-spacing (null if canvas is unavailable).
+const measure = (text: string, font: string) => {
+  measureContext ??= document.createElement("canvas").getContext("2d")
+  if (!measureContext) return null
+  measureContext.font = font
+  return measureContext.measureText(text).width
+}
+
+const glyphPools = (font: string): GlyphPools => {
   const cached = poolsByFont.get(font)
   if (cached) return cached
-
-  measureContext ??= document.createElement("canvas").getContext("2d")
-  const pools: NarrowerPools = new Map()
-  if (measureContext) {
-    measureContext.font = font
-    for (const set of [upper, lower, digits]) {
-      const width = new Map(set.map((c) => [c, measureContext!.measureText(c).width]))
-      for (const c of set) {
-        const w = width.get(c)!
-        const narrower = set.filter((other) => other !== c && width.get(other)! <= w)
-        // Prefer near-matches (70–100% as wide), so an "m" turns into an "n", not an "l",
-        // and the scramble keeps the real text's density instead of turning spindly.
-        const close = narrower.filter((other) => width.get(other)! >= w * 0.7)
-        pools.set(c, close.length ? close : narrower)
-      }
+  const pools: GlyphPools = new Map()
+  for (const set of [upper, lower, digits]) {
+    const width = new Map(set.map((c) => [c, measure(c, font) ?? 0]))
+    for (const c of set) {
+      const w = width.get(c)!
+      const others = set
+        .filter((other) => other !== c)
+        .sort((a, b) => Math.abs(width.get(a)! - w) - Math.abs(width.get(b)! - w))
+      // An "m" turns into a "w", not an "l"; letters with no close match take the nearest few.
+      const close = others.filter((other) => Math.abs(width.get(other)! - w) <= w * 0.1)
+      pools.set(c, close.length >= 2 ? close : others.slice(0, 3))
     }
   }
   poolsByFont.set(font, pools)
@@ -131,7 +138,7 @@ const narrowerPools = (el: HTMLElement): NarrowerPools => {
 // revealed, whose font slices are already loaded (any other character would make the
 // browser fetch another slice of Noto Serif TC). Anything else (accented letters, say)
 // keeps its own glyph.
-const randomLike = (c: string, cjkPool: string[], pools: NarrowerPools) => {
+const randomLike = (c: string, cjkPool: string[], pools: GlyphPools) => {
   const pool = /\p{Script=Han}/u.test(c) ? cjkPool : (pools.get(c) ?? [])
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : c
 }
@@ -163,8 +170,8 @@ const settle = (el: HTMLElement, { text, unlock }: Scramble) => {
 const lockSize = (el: HTMLElement) => {
   const rects = el.getClientRects()
   // One line (names, nav links, headings): hold its width and keep it on that line.
-  // Scrambled glyphs are never wider than the real ones (see narrowerPools), so the text
-  // fits inside that width and the rest of the line can't shift.
+  // Scrambled text is evened out to the final text's length (see scramble), so it fills
+  // exactly that width and the rest of the line can't shift.
   if (rects.length === 1) {
     el.style.setProperty("display", "inline-block")
     el.style.setProperty("width", `${rects[0].width}px`)
@@ -189,16 +196,24 @@ const finishScrambles = () => {
 }
 
 const scramble = (el: HTMLElement, cjkPool: string[]) => {
-  const pools = narrowerPools(el)
+  const font = fontOf(el)
+  const pools = glyphPools(font)
   const text = el.textContent ?? ""
   const chars = Array.from(text)
   const n = chars.length
   if (!n) return
+  const finalWidth = measure(text, font)
+  const spacing = parseFloat(getComputedStyle(el).letterSpacing) || 0
   // Longer copy takes a little longer, capped so a paragraph never drags.
   const total = Math.min(900, 300 + n * 6)
   const revealAt = chars.map((_, i) => 60 + (i / n) * (total - 140) + Math.random() * 80)
 
-  const state: Scramble = { text, frame: 0, unlock: lockSize(el) }
+  const unlockSize = lockSize(el)
+  const unlock = () => {
+    unlockSize()
+    el.style.removeProperty("letter-spacing")
+  }
+  const state: Scramble = { text, frame: 0, unlock }
   scrambles.set(el, state)
 
   // Glyphs change every 50ms rather than every frame: slower reads as decoding, not noise.
@@ -219,6 +234,12 @@ const scramble = (el: HTMLElement, cjkPool: string[]) => {
       }
     }
     el.textContent = out
+    // Spread the leftover width difference across the letters, so the scrambled text is
+    // exactly as long as the final text (a fraction of a pixel per letter).
+    const width = finalWidth === null ? null : measure(out, font)
+    if (finalWidth !== null && width !== null) {
+      el.style.setProperty("letter-spacing", `${spacing + (finalWidth - width) / n}px`)
+    }
     return done
   }
 
@@ -251,8 +272,6 @@ const translatedBlocks = () => [
 const isOnScreen = (rect: DOMRect) =>
   rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight
 
-const heightEase = "height 0.5s cubic-bezier(0.22, 1, 0.36, 1)"
-
 const switchLangAnimated = (lang: string) => {
   finishScrambles()
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -260,8 +279,8 @@ const switchLangAnimated = (lang: string) => {
     return
   }
 
-  // Mandarin runs shorter than English, so blocks change height. Measure the blocks on
-  // screen in the old language; the first one anchors the scroll position.
+  // Mandarin runs shorter than English, so blocks change height. Note the blocks on screen
+  // in the old language; the first one anchors the scroll position.
   const root = document.documentElement
   const before = new Map<HTMLElement, number>()
   for (const block of translatedBlocks()) {
@@ -285,15 +304,14 @@ const switchLangAnimated = (lang: string) => {
   root.style.setProperty("overflow-anchor", "none")
   applyLang(lang)
 
-  // Pin each on-screen block at its old height (clipping text that's grown, so new lines
-  // appear as the block opens instead of spilling over the next one).
-  const pinned: [HTMLElement, number][] = []
-  for (const [block, oldHeight] of before) {
+  // Each on-screen block takes its final height straight away, so the scramble plays at
+  // the text's real size, and stays pinned there until its scramble settles so rewrapping
+  // can't jitter.
+  const pinned: HTMLElement[] = []
+  for (const block of before.keys()) {
     if (!wrappedBefore.has(block) && spansLines(block) <= 1) continue
-    const newHeight = block.getBoundingClientRect().height
-    block.style.setProperty("height", `${oldHeight}px`)
-    block.style.setProperty("overflow", "clip")
-    pinned.push([block, newHeight])
+    block.style.setProperty("height", `${block.getBoundingClientRect().height}px`)
+    pinned.push(block)
   }
 
   // Blocks above the screen changed height unseen; scroll by the same amount so the text
@@ -304,32 +322,17 @@ const switchLangAnimated = (lang: string) => {
     window.scrollBy({ top: anchor.getBoundingClientRect().top - anchorTop, behavior: "instant" })
   }
 
-  // Then glide each on-screen block to its new height, so the copy below slides instead of
-  // jumping. Blocks stay pinned until their scramble settles, so rewrapping can't jitter.
-  void root.offsetHeight
-  for (const [block, newHeight] of pinned) {
-    block.style.setProperty("transition", heightEase)
-    block.style.setProperty("height", `${newHeight}px`)
-  }
-
-  let glided = false
   let released = false
   const release = () => {
     if (released) return
     released = true
     afterScrambles = null
     releasePins = null
-    for (const [block] of pinned) {
-      for (const prop of ["height", "overflow", "transition"]) block.style.removeProperty(prop)
-    }
+    for (const block of pinned) block.style.removeProperty("height")
     root.style.removeProperty("overflow-anchor")
   }
-  afterScrambles = () => glided && release()
+  afterScrambles = release
   releasePins = release
-  setTimeout(() => {
-    glided = true
-    if (!scrambles.size) release()
-  }, 550)
 
   // Only copy on screen is worth scrambling; the rest just swaps, unseen.
   const spans = [...document.querySelectorAll<HTMLElement>(`[data-text-lang="${lang}"]`)].filter(
@@ -343,6 +346,7 @@ const switchLangAnimated = (lang: string) => {
     ),
   ]
   for (const span of spans) scramble(span, cjkPool)
+  if (!scrambles.size) release()
 }
 
 const whenIdle = (fn: () => void) =>
