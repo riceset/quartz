@@ -38,11 +38,14 @@ const HomeSplash: QuartzComponent = (props: QuartzComponentProps) => {
   return (
     <section class="splash" data-splash>
       <div class="splash-top">
-        {/* Tokyo local time. */}
+        {/* Tokyo local time. The time reads the same in both languages, so it doesn't fade
+            on a language switch; data-l10n-static makes it slide to its new place instead. */}
         <p class="splash-note">
           <T text={{ en: "Tokyo", zh: "東京" }} />
-          <span aria-hidden="true"> · </span>
-          <span data-splash-clock>JST</span>
+          <span data-l10n-static>
+            <span aria-hidden="true">{" · "}</span>
+            <span data-splash-clock>JST</span>
+          </span>
         </p>
         <div class="splash-controls">
           <SplashLanguagePicker {...props} />

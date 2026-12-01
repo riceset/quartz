@@ -98,7 +98,64 @@ const fadeInMs = 320
 // out and back in looks bad. Opacity on a container hides everything inside it, so fade
 // the page's content and footer whole, but split any container that holds one of these
 // and fade its other children. Pieces with no text (decorative lines, spacers) stay too.
-const keepVisible = ".lang-picker, .darkmode, img, picture, video, canvas, svg"
+// Text marked data-l10n-static (the splash's clock) reads the same in both languages, so
+// it stays too, and glides to its new place if the translated text beside it changes width.
+const keepVisible = ".lang-picker, .darkmode, img, picture, video, canvas, svg, [data-l10n-static]"
+
+// How far each on-screen static text will move once `lang` is applied. Flip the page to
+// the new language and straight back within this task, so nothing is ever painted: it
+// measures the exact destination without waiting for the swap.
+const measureStaticShifts = (lang: string) => {
+  const root = document.documentElement
+  const statics = [...document.querySelectorAll<HTMLElement>("[data-l10n-static]")].filter((el) =>
+    isOnScreen(el.getBoundingClientRect()),
+  )
+  if (!statics.length) return []
+  const before = statics.map((el) => el.getBoundingClientRect())
+  const [shownLang, shownTag] = [root.getAttribute("data-lang"), root.lang]
+  root.setAttribute("data-lang", lang)
+  root.lang = languageTags[lang] ?? "en"
+  const after = statics.map((el) => el.getBoundingClientRect())
+  root.setAttribute("data-lang", shownLang ?? "en")
+  root.lang = shownTag
+  // Settle on the restored state before anything starts fading: transitions animate from
+  // the last style the browser computed, and the flip briefly hid the visible copy, which
+  // would make it vanish instead of fading out.
+  void root.offsetHeight
+  return statics.flatMap((el, i) => {
+    const dx = after[i].left - before[i].left
+    const dy = after[i].top - before[i].top
+    return Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? [] : [{ el, dx, dy }]
+  })
+}
+
+// One glide across the whole switch, starting on the tap, on transform (composited, so it
+// stays smooth on iOS). The keyframes start in the old layout; onSwap re-expresses them in
+// the new layout, which moved the element by exactly (dx, dy), so the motion never jumps.
+const glideStatics = (shifts: ReturnType<typeof measureStaticShifts>, duration: number) => {
+  const easing = "cubic-bezier(0.45, 0, 0.2, 1)"
+  const glides = shifts.map(({ el, dx, dy }) => ({
+    animation: el.animate(
+      [{ transform: "translate(0, 0)" }, { transform: `translate(${dx}px, ${dy}px)` }],
+      // Hold the end until finish() cancels it after the fade, rather than dropping the
+      // transform the moment it ends, which could flash one stale frame in Safari.
+      { duration, easing, fill: "forwards" },
+    ),
+    dx,
+    dy,
+  }))
+  return {
+    onSwap: () => {
+      for (const { animation, dx, dy } of glides) {
+        ;(animation.effect as KeyframeEffect).setKeyframes([
+          { transform: `translate(${-dx}px, ${-dy}px)` },
+          { transform: "translate(0, 0)" },
+        ])
+      }
+    },
+    cancel: () => glides.forEach(({ animation }) => animation.cancel()),
+  }
+}
 const fadeTargets = (el: Element): Element[] => {
   if (el.matches(keepVisible) || !el.textContent?.trim()) return []
   if (!el.querySelector(keepVisible)) return [el]
@@ -160,12 +217,15 @@ const switchLangAnimated = (lang: string) => {
   }
 
   root.setAttribute("data-lang-toggle", lang)
+  // Measure before anything fades (see measureStaticShifts), then start the fade-out.
+  const glide = glideStatics(measureStaticShifts(lang), fadeOutMs + fadeInMs)
   const targets = pageTargets()
   for (const el of targets) el.setAttribute("data-l10n-out", "")
   let phase: "out" | "in" | "done" = "out"
   const finish = () => {
     phase = "done"
     cancelSwitch = null
+    glide.cancel()
     for (const el of targets) {
       el.removeAttribute("data-l10n-out")
       el.removeAttribute("data-l10n-in")
@@ -173,6 +233,7 @@ const switchLangAnimated = (lang: string) => {
   }
   let timer = setTimeout(() => {
     swapKeepingPlace(lang)
+    glide.onSwap()
     phase = "in"
     for (const el of targets) {
       el.removeAttribute("data-l10n-out")
