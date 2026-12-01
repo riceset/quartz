@@ -66,7 +66,7 @@
 
 // Arriving code: fades in as it rolls, with no delay so the tap feels answered at once.
 .lang-picker-code[data-code="en"],
-:root[data-lang="zh"] .lang-picker-code[data-code="zh"] {
+:root[data-lang-toggle="zh"] .lang-picker-code[data-code="zh"] {
   opacity: 1;
   transform: none;
   transition:
@@ -77,7 +77,7 @@
 // Leaving code: gone within the first part of the roll, so the two never read as overlapping.
 // English (default, also before scripts run): ZH waits below.
 .lang-picker-code[data-code="zh"],
-:root[data-lang="zh"] .lang-picker-code[data-code="en"] {
+:root[data-lang-toggle="zh"] .lang-picker-code[data-code="en"] {
   opacity: 0;
   transition:
     transform 0.32s var(--roll-ease),
@@ -88,7 +88,7 @@
 }
 
 // Mandarin: EN rolls up and out, ZH rolls up into place. Switching back reverses it.
-:root[data-lang="zh"] .lang-picker-code[data-code="en"] {
+:root[data-lang-toggle="zh"] .lang-picker-code[data-code="en"] {
   transform: translateY(-100%);
 }
 
@@ -97,4 +97,21 @@
     transition: opacity 0.05s linear !important;
     transform: none !important;
   }
+}
+
+// Switching language (see switchLangAnimated in languagePicker.inline.ts): the page fades
+// out, swaps and reflows while invisible, then fades back in as one piece.
+[data-l10n-out] {
+  opacity: 0;
+  transition: opacity 0.16s ease-in;
+}
+
+@keyframes l10n-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-l10n-in] {
+  animation: l10n-fade-in 0.32s ease-out both;
 }
