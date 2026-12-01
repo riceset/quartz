@@ -1,16 +1,12 @@
 // Apply the saved preference before paint, but never replace it on English-only pages.
-const siteLangs = ["en", "ja", "zh", "pt"]
+const siteLangs = ["en", "zh"]
 const languageTags: Record<string, string> = {
   en: "en",
-  ja: "ja",
   zh: "zh-Hant",
-  pt: "pt-BR",
 }
 const pickerLabels: Record<string, string> = {
   en: "Language",
-  ja: "言語",
   zh: "語言",
-  pt: "Idioma",
 }
 const preferredLang = () => {
   const stored = localStorage.getItem("lang")

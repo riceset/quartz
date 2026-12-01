@@ -9,15 +9,11 @@ import { classNames } from "../util/lang"
 const themeLabels = {
   light: {
     en: "Switch to dark mode",
-    ja: "ダークモードに切り替える",
     zh: "切換至深色模式",
-    pt: "Mudar para o modo escuro",
   },
   dark: {
     en: "Switch to light mode",
-    ja: "ライトモードに切り替える",
     zh: "切換至淺色模式",
-    pt: "Mudar para o modo claro",
   },
 }
 

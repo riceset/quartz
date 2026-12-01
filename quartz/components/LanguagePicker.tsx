@@ -8,22 +8,12 @@ import { T } from "./localized"
 const options = [
   {
     value: "en",
-    label: { en: "English", ja: "英語", zh: "英文", pt: "Inglês" },
+    label: { en: "English", zh: "英文" },
     code: "EN",
   },
   {
-    value: "pt",
-    label: { en: "Portuguese", ja: "葡語", zh: "葡文", pt: "Português" },
-    code: "PT",
-  },
-  {
-    value: "ja",
-    label: { en: "Japanese", ja: "日本語", zh: "日文", pt: "Japonês" },
-    code: "JA",
-  },
-  {
     value: "zh",
-    label: { en: "Mandarin", ja: "中国語", zh: "中文", pt: "Mandarim" },
+    label: { en: "Mandarin", zh: "中文" },
     code: "ZH",
   },
 ] as const
@@ -37,12 +27,12 @@ const LanguagePicker: QuartzComponent = ({ displayClass }: QuartzComponentProps)
       type="button"
       aria-haspopup="menu"
       aria-expanded="false"
-      aria-label="Language / 言語 / 語言 / Idioma"
-      title="Language / 言語 / 語言 / Idioma"
+      aria-label="Language / 語言"
+      title="Language / 語言"
     >
-      <T text={{ en: "EN", ja: "JA", zh: "ZH", pt: "PT" }} />
+      <T text={{ en: "EN", zh: "ZH" }} />
     </button>
-    <div class="lang-picker-menu" role="menu" aria-label="Language / 言語 / 語言 / Idioma">
+    <div class="lang-picker-menu" role="menu" aria-label="Language / 語言">
       {options.map(({ value, label, code }) => (
         <button
           class="lang-picker-option"

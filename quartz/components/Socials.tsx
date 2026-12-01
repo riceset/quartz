@@ -9,9 +9,7 @@ const links = [mailLink, ...socialLinks]
 // Brand names read the same everywhere; only the mail link needs translating.
 const emailLabel = {
   en: "Email",
-  ja: "メール",
   zh: "電子郵件",
-  pt: "E-mail",
 }
 
 const Socials: QuartzComponent = ({ displayClass }: QuartzComponentProps) => {
