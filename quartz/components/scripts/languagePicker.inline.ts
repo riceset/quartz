@@ -135,14 +135,20 @@ const settle = (el: HTMLElement, { text, unlock }: Scramble) => {
 // the art jump. Freeze the text's footprint at its final size until it settles.
 const lockSize = (el: HTMLElement) => {
   const rects = el.getClientRects()
-  // One line (names, nav links, headings): hold its width and keep it on that line;
-  // a wider glyph spills a few pixels instead of pushing anything.
+  // One line (names, nav links, headings): hold its width and keep it on that line.
+  // Clip what runs past that width: some headings (About's "I like building…") are sized
+  // to fill a phone's width exactly, so a wider glyph would otherwise run off the screen.
+  // Horizontal only, so descenders aren't cut, and clip rather than hidden, which would
+  // move an inline-block's baseline and nudge the text up while it scrambles.
   if (rects.length === 1) {
     el.style.setProperty("display", "inline-block")
     el.style.setProperty("width", `${rects[0].width}px`)
     el.style.setProperty("white-space", "nowrap")
+    el.style.setProperty("overflow-x", "clip")
     return () => {
-      for (const prop of ["display", "width", "white-space"]) el.style.removeProperty(prop)
+      for (const prop of ["display", "width", "white-space", "overflow-x"]) {
+        el.style.removeProperty(prop)
+      }
     }
   }
   // Several lines (paragraphs) may rewrap, but switchLangAnimated already pins their
