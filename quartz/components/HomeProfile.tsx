@@ -457,6 +457,7 @@ const languages: Language[] = [
     name: { en: "Mandarin", zh: "中文" },
     level: "B1",
   },
+  { name: { en: "French", zh: "法文" }, level: "A1" },
 ]
 
 // Request only the glyphs these entries use: a full CJK family is several megabytes.
