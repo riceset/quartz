@@ -23,8 +23,6 @@ experience, projects and talks in one place, and where I write about what I'm le
 
 - 🏆 **Swift Student Challenge winner**, for an app inspired by my grandfather's diaries
 - 📱 **iOS internships** at LINE, Sansan and MIXI
-- 🎤 **Talks** on winning the Swift Student Challenge, studying in Japan, and Vim
-- 🎓 **MEXT scholar** at Tokyo University of Foreign Studies
 - 🌏 Available in **English** and **Traditional Chinese**
 
 ## 🗺️ What's on the site
