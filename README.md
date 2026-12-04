@@ -18,22 +18,28 @@
 
 ## 🗺️ What's on the site
 
-| Page | What you'll find |
-| --- | --- |
-| 🏠 [Home](https://riceset.com) | A one-pager with my ASCII art and links |
-| ✍️ [Articles](https://riceset.com/articles) | Recent writing on iOS, Swift and my internships |
-| 🗃️ [Archive](https://riceset.com/archive) | Older posts on C, C++, algorithms and Linux |
-| 🙋 [About](https://riceset.com/about) | Experience, awards, hackathons, education and languages |
+- 🏠 **[Home](https://riceset.com)**<br>
+  A one-pager with my ASCII art and links
+- ✍️ **[Articles](https://riceset.com/articles)**<br>
+  Recent writing on iOS, Swift and my internships
+- 🗃️ **[Archive](https://riceset.com/archive)**<br>
+  Older posts on C, C++, algorithms and Linux
+- 🙋 **[About](https://riceset.com/about)**<br>
+  Experience, awards, hackathons, education and languages
 
 ## 📬 Say hi
 
-| | |
-| --- | --- |
-| ✉️ Email | [komeno@riceset.com](mailto:komeno@riceset.com) |
-| 🐙 GitHub | [@riceset](https://github.com/riceset) |
-| 💼 LinkedIn | [in/riceset](https://www.linkedin.com/in/riceset/) |
-| 🐦 X | [@riceset](https://x.com/riceset) |
-| 📸 Instagram | [@riceset](https://www.instagram.com/riceset/) |
+<p align="center">
+	✉️ <a href="mailto:komeno@riceset.com">Email</a>
+	&nbsp;·&nbsp;
+	🐙 <a href="https://github.com/riceset">GitHub</a>
+	&nbsp;·&nbsp;
+	💼 <a href="https://www.linkedin.com/in/riceset/">LinkedIn</a>
+	&nbsp;·&nbsp;
+	🐦 <a href="https://x.com/riceset">X</a>
+	&nbsp;·&nbsp;
+	📸 <a href="https://www.instagram.com/riceset/">Instagram</a>
+</p>
 
 ## ©️ Content
 
