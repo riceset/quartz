@@ -30,15 +30,15 @@
 ## 📬 Say hi
 
 <p align="center">
-	✉️ <a href="mailto:komeno@riceset.com">Email</a>
+	✉️ <a href="mailto:komeno@riceset.com">komeno@riceset.com</a>
+	<br><br>
+	🐙 GitHub <a href="https://github.com/riceset">@riceset</a>
 	&nbsp;·&nbsp;
-	🐙 <a href="https://github.com/riceset">GitHub</a>
+	💼 LinkedIn <a href="https://www.linkedin.com/in/riceset/">in/riceset</a>
+	<br>
+	🐦 X <a href="https://x.com/riceset">@riceset</a>
 	&nbsp;·&nbsp;
-	💼 <a href="https://www.linkedin.com/in/riceset/">LinkedIn</a>
-	&nbsp;·&nbsp;
-	🐦 <a href="https://x.com/riceset">X</a>
-	&nbsp;·&nbsp;
-	📸 <a href="https://www.instagram.com/riceset/">Instagram</a>
+	📸 Instagram <a href="https://www.instagram.com/riceset/">@riceset</a>
 </p>
 
 ## ©️ Content
