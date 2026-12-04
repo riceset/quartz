@@ -13,7 +13,8 @@
 
 <p align="center">
 	<b><i>The personal site and writing of Thiago Komeno, a Japanese-Brazilian software developer in Tokyo.</i></b><br>
-	<a href="https://riceset.com">riceset.com</a>
+	<a href="https://riceset.com">riceset.com</a><br>
+	<sub>🌏 English · 繁體中文</sub>
 </p>
 
 ## 👋 About
@@ -23,7 +24,6 @@ experience, projects and talks in one place, and where I write about what I'm le
 
 - 🏆 **Swift Student Challenge winner**, for an app inspired by my grandfather's diaries
 - 📱 **iOS internships** at LINE, Sansan and MIXI
-- 🌏 Available in **English** and **Traditional Chinese**
 
 ## 🗺️ What's on the site
 
