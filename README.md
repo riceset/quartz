@@ -29,17 +29,11 @@
 
 ## 📬 Say hi
 
-<p align="center">
-	✉️ <a href="mailto:komeno@riceset.com">komeno@riceset.com</a>
-	<br><br>
-	🐙 GitHub <a href="https://github.com/riceset">@riceset</a>
-	&nbsp;·&nbsp;
-	💼 LinkedIn <a href="https://www.linkedin.com/in/riceset/">in/riceset</a>
-	<br>
-	🐦 X <a href="https://x.com/riceset">@riceset</a>
-	&nbsp;·&nbsp;
-	📸 Instagram <a href="https://www.instagram.com/riceset/">@riceset</a>
-</p>
+- ✉️ **Email** · [komeno@riceset.com](mailto:komeno@riceset.com)
+- 🐙 **GitHub** · [@riceset](https://github.com/riceset)
+- 💼 **LinkedIn** · [in/riceset](https://www.linkedin.com/in/riceset/)
+- 🐦 **X** · [@riceset](https://x.com/riceset)
+- 📸 **Instagram** · [@riceset](https://www.instagram.com/riceset/)
 
 ## ©️ Content
 
