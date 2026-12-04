@@ -20,7 +20,7 @@
 
 | Page | What you'll find |
 | --- | --- |
-| 🏠 [Home](https://riceset.com) | Who I am, where I've worked, awards, community and talks |
+| 🏠 [Home](https://riceset.com) | A one-pager with my ASCII art, a few playful touches, and links to everything else |
 | ✍️ [Articles](https://riceset.com/articles) | Recent writing on iOS, Swift and my internships |
 | 🗃️ [Archive](https://riceset.com/archive) | Older posts on C, C++, algorithms and Linux |
 | 🙋 [About](https://riceset.com/about) | Experience, awards, hackathons, education and languages |
