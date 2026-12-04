@@ -13,7 +13,7 @@
 
 <p align="center">
 	<b><i>The personal site and writing of Thiago Komeno, a Japanese-Brazilian software developer in Tokyo.</i></b><br>
-	<sub>🌏 English · 繁體中文</sub>
+	🌏 English · 繁體中文
 </p>
 
 ## 🗺️ What's on the site
