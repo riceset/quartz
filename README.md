@@ -25,38 +25,6 @@
 | 🗃️ [Archive](https://riceset.com/archive) | Older posts on C, C++, algorithms and Linux |
 | 🙋 [About](https://riceset.com/about) | Experience, awards, hackathons, education and languages |
 
-## 📝 Writing
-
-### 📱 iOS and Swift
-
-| Article | About |
-| --- | --- |
-| [The Story Behind My Swift Student Challenge Winning Submission](https://riceset.com/Swift-Student-Challenge-2026) | Memory, immigration and old Japanese, told in three minutes of SwiftUI |
-| [NeoMnemo: My Submission for the 2025 Swift Student Challenge](https://riceset.com/Swift-Student-Challenge-2025) | A visual-memory app built with Image Playground |
-| [Building a Mandarin Dictionary: Part 1](https://riceset.com/Dictionary) | A SwiftUI dictionary from Taiwan's MOE data and SQLite |
-
-### 🏢 Internships
-
-| Article | About |
-| --- | --- |
-| [Six Weeks Building at LINE](https://riceset.com/LINE-Internship) | Liquid Glass screens in UIKit and bringing SwiftUI into production |
-| [What I Built at Sansan](https://riceset.com/Sansan-Internship) | Writing specs first and testing Apple's on-device models for Japanese search |
-| [My Internship Experience at MIXI](https://riceset.com/MIXI-Internship) | My first iOS internship in Japan: Scrum, a big codebase and shipping |
-
-### 🧠 C, C++ and computer science
-
-| Article | About |
-| --- | --- |
-| [The Dining Philosophers Problem](https://riceset.com/The-Dining-Philosophers-Problem) | Threads, mutexes and a supervisor in C |
-| [Replicating the Print Function in C](https://riceset.com/Replicating-the-Print-Function-in-C) | `printf` from scratch with variadic arguments |
-| [Understanding Signals in Linux](https://riceset.com/Signals-in-Linux) | Process IDs, signals and handling them safely |
-| [Understanding Casts in C++](https://riceset.com/Understanding-Casts-in-C++) | `static_cast`, `dynamic_cast`, `reinterpret_cast` and friends |
-| [Understanding the Orthodox Canonical Class Form](https://riceset.com/The-Orthodox-Canonical-Class-Form) | The four members every C++ class should think about |
-| [Understanding Binary Insertion Sort](https://riceset.com/Understanding-Binary-Insertion-Sort) | Insertion sort, sped up with binary search |
-| [The XOR Swap](https://riceset.com/The-XOR-Swap) | Swapping two values without a temporary |
-
-More in the [archive](https://riceset.com/archive).
-
 ## 📬 Say hi
 
 | | |
