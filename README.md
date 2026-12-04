@@ -13,25 +13,14 @@
 
 <p align="center">
 	<b><i>The personal site and writing of Thiago Komeno, a Japanese-Brazilian software developer in Tokyo.</i></b><br>
-	<a href="https://riceset.com">riceset.com</a>
+	<br>🌏 Available in English and Traditional Chinese
 </p>
-
-## 👋 About
-
-I build iOS apps in Swift and work across the full stack. This site is where I keep my
-experience, projects and talks in one place, and where I write about what I'm learning.
-
-- 🏆 **Swift Student Challenge winner**, for an app inspired by my grandfather's diaries
-- 📱 **iOS internships** at LINE, Sansan and MIXI
-- 🎤 **Talks** on winning the Swift Student Challenge, studying in Japan, and Vim
-- 🎓 **MEXT scholar** at Tokyo University of Foreign Studies
-- 🌏 Available in **English** and **Traditional Chinese**
 
 ## 🗺️ What's on the site
 
 | Page | What you'll find |
 | --- | --- |
-| 🏠 [Home](https://riceset.com) | Who I am, where I've worked, awards, community and talks |
+| 🏠 [Home](https://riceset.com) | A one-pager with my ASCII art and links |
 | ✍️ [Articles](https://riceset.com/articles) | Recent writing on iOS, Swift and my internships |
 | 🗃️ [Archive](https://riceset.com/archive) | Older posts on C, C++, algorithms and Linux |
 | 🙋 [About](https://riceset.com/about) | Experience, awards, hackathons, education and languages |
